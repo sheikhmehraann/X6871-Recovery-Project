@@ -1,0 +1,30 @@
+# mount point      fs      device                                      flags
+# Boot and AVB partitions (slotted per MT6895_Android_scatter.xml)
+/boot              emmc    /dev/block/by-name/boot                     flags=display="Boot";slotselect;backup=1;flashimg=1
+/vendor_boot       emmc    /dev/block/by-name/vendor_boot              flags=display="Vendor Boot";slotselect;backup=1;flashimg=1
+/init_boot         emmc    /dev/block/by-name/init_boot                flags=display="Init Boot";slotselect;backup=1;flashimg=1
+/dtbo              emmc    /dev/block/by-name/dtbo                     flags=display="DTBO";slotselect;backup=1;flashimg=1
+/vbmeta            emmc    /dev/block/by-name/vbmeta                   flags=display="VBMeta";slotselect;backup=1;flashimg=1
+/vbmeta_system     emmc    /dev/block/by-name/vbmeta_system            flags=display="VBMeta System";slotselect;backup=1;flashimg=1
+/vbmeta_vendor     emmc    /dev/block/by-name/vbmeta_vendor            flags=display="VBMeta Vendor";slotselect;backup=1;flashimg=1
+
+# Firmware and system metadata
+/lk                emmc    /dev/block/by-name/lk                       flags=display="Bootloader (LK)";slotselect;backup=1
+/logo              emmc    /dev/block/by-name/logo                     flags=display="Logo";slotselect;backup=1;flashimg=1
+/tee               emmc    /dev/block/by-name/tee                      flags=display="TEE";slotselect;backup=1
+/spmfw             emmc    /dev/block/by-name/spmfw                    flags=display="SPMFW";slotselect
+/metadata          ext4    /dev/block/by-name/metadata                 flags=display="Metadata";backup=1
+/misc              emmc    /dev/block/by-name/misc                     flags=display="Misc";backup=1
+
+# Calibration and device-unique partitions
+/nvcfg             ext4    /dev/block/by-name/nvcfg                    flags=display="NVCFG";backup=1
+/nvdata            ext4    /dev/block/by-name/nvdata                   flags=display="NVDATA";backup=1
+/nvram             emmc    /dev/block/by-name/nvram                    flags=display="NVRAM";backup=1
+/protect_f         ext4    /dev/block/by-name/protect1                 flags=display="Protect_f";backup=1
+/protect_s         ext4    /dev/block/by-name/protect2                 flags=display="Protect_s";backup=1
+/persist_image     emmc    /dev/block/by-name/persist                  flags=display="Persist";backup=1
+/persistent        emmc    /dev/block/by-name/frp                      flags=display="FRP";backup=1
+/proinfo           emmc    /dev/block/by-name/proinfo                  flags=display="Proinfo";backup=1
+/seccfg            emmc    /dev/block/by-name/seccfg                   flags=display="SecCFG";backup=1
+/otp               emmc    /dev/block/by-name/otp                      flags=display="OTP"
+/expdb             emmc    /dev/block/by-name/expdb                    flags=display="ExpDB"

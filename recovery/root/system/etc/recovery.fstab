@@ -1,0 +1,34 @@
+#<src>                                              <mnt_point>   <type>  <mnt_flags and options>                                                                             <fs_mgr_flags>
+# Logical partitions
+system                                              /system       auto    ro                                                                                                  wait,slotselect,logical
+vendor                                              /vendor       auto    ro                                                                                                  wait,slotselect,logical
+product                                             /product      auto    ro                                                                                                  wait,slotselect,logical
+system_ext                                          /system_ext   auto    ro                                                                                                  wait,slotselect,logical
+odm                                                 /odm          auto    ro                                                                                                  wait,slotselect,logical
+system_dlkm                                         /system_dlkm  auto    ro                                                                                                  wait,slotselect,logical
+vendor_dlkm                                         /vendor_dlkm  auto    ro                                                                                                  wait,slotselect,logical
+odm_dlkm                                            /odm_dlkm     auto    ro                                                                                                  wait,slotselect,logical
+
+# Transsion logical partitions
+tr_carrier                                          /tr_carrier   auto    ro                                                                                                  wait,slotselect,logical,nofail
+tr_company                                          /tr_company   auto    ro                                                                                                  wait,slotselect,logical,nofail
+tr_manifest                                         /tr_manifest  auto    ro                                                                                                  wait,slotselect,logical,nofail
+tr_misc                                             /tr_misc      auto    ro                                                                                                  wait,slotselect,logical,nofail
+tr_overlayfs                                        /tr_overlayfs auto    ro                                                                                                  wait,slotselect,logical,nofail
+tr_preload                                          /tr_preload   auto    ro                                                                                                  wait,slotselect,logical,nofail
+tr_product                                          /tr_product   auto    ro                                                                                                  wait,slotselect,logical,nofail
+tr_region                                           /tr_region    auto    ro                                                                                                  wait,slotselect,logical,nofail
+tr_system                                           /tr_system    auto    ro                                                                                                  wait,slotselect,logical,nofail
+
+# Metadata and userdata
+/dev/block/by-name/metadata                         /metadata     ext4    noatime,nosuid,nodev,discard                                                                        wait,check,formattable
+/dev/block/by-name/userdata                         /data         f2fs    noatime,nosuid,nodev,discard,noflush_merge,fsync_mode=nobarrier,reserve_root=134217,resgid=1065,inlinecrypt wait,check,formattable,fileencryption=aes-256-xts:aes-256-cts:v2+inlinecrypt_optimized,keydirectory=/metadata/vold/metadata_encryption
+
+# Misc (required by update_engine)
+/dev/block/by-name/misc                             /misc         emmc    defaults                                                                                            defaults
+
+# Cache (mapped to tranfs)
+/dev/block/by-name/tranfs                           /cache        ext4    noatime,nosuid,nodev,discard                                                                        wait,check,formattable
+
+# USB OTG host controller (from DTB /soc/usb0@11201000/xhci0@11200000)
+/devices/platform/soc/11201000.usb0/11200000.xhci*  /usbotg       auto    nosuid,nodev                                                                                        wait,voldmanaged=usbotg:auto
