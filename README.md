@@ -94,6 +94,10 @@ Output image: `out/target/product/Infinix-X6871/vendor_boot.img`
 
 Note: Prebuilt kernel modules, Trustonic AIDL HALs, and VINTF manifests in this tree target Android 16 / Linux 6.12. Building under older Android 11/12/14 recovery manifests (such as upstream PBRP/SHRP branches) requires matching Android 16 platform sources or updated HAL/SEPolicy compatibility in the host manifest.
 
+### GitHub Actions
+
+Run the **Build Recoveries** workflow (`.github/workflows/build-recoveries.yml`) via `workflow_dispatch` to build `twrp`, `yarp`, `orangefox`, `aera`, `pbrp`, `shrp`, `android16`, or `all`. Each built `vendor_boot.img` is verified with `tools/verify_vendor_boot.py` before artifact upload.
+
 ## Flashing
 
 ```bash

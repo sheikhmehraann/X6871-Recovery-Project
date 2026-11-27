@@ -71,7 +71,13 @@ setup_X6871() {
 
 	# Build system: zstd ramdisk compression
 	if [ -f "$root/build/make/core/Makefile" ] && ! grep -q 'BOARD_RAMDISK_USE_ZSTD' "$root/build/make/core/Makefile"; then
-		apply_X6871_patch "$root/build/make" "$dev/patches/0001-Add-zstd-ramdisk-compression.patch" || return 1
+		apply_X6871_first_matching_patch "$root/build/make" \
+			"$dev/patches/0001-Add-zstd-ramdisk-compression.patch" \
+			"$dev/patches/0015-Add-zstd-ramdisk-compression-legacy.patch" \
+			"$dev/patches/0016-Add-zstd-ramdisk-compression-a12.patch" || {
+			echo "ERROR: Could not patch zstd ramdisk compression in $root/build/make." >&2
+			return 1
+		}
 	fi
 
 	# Haptics activation path across twrpminui (TWRP 16/YARP) and minuitwrp (OFRP/AERA/PBRP/SHRP/classic TWRP)

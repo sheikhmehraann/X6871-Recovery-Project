@@ -1,0 +1,206 @@
+name: Build Recoveries
+
+on:
+  workflow_dispatch:
+    inputs:
+      recovery:
+        description: Recovery target to build
+        type: choice
+        default: all
+        options:
+          - all
+          - android16
+          - twrp
+          - yarp
+          - orangefox
+          - aera
+          - pbrp
+          - shrp
+      release:
+        description: Publish artifacts as a GitHub Release
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.recovery }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix:
+        recovery: >-
+          ${{ fromJSON(
+            inputs.recovery == 'all' && '["twrp","yarp","orangefox","aera","pbrp","shrp"]' ||
+            inputs.recovery == 'android16' && '["twrp","yarp","orangefox","aera"]' ||
+            format('["{0}"]', inputs.recovery)
+          ) }}
+
+    steps:
+      - name: Free disk space
+        uses: rokibhasansagar/slimhub_actions@c2a6e4317d3de2b623ac7395b05e9d2149e8289b
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          DEBIAN_FRONTEND=noninteractive sudo apt-get install -y \
+            bc bison build-essential ccache cpio curl device-tree-compiler flex \
+            g++-multilib gcc-multilib git git-lfs gnupg gperf kmod \
+            lib32ncurses-dev lib32z1-dev liblz4-tool libncurses-dev libssl-dev \
+            libxml2-utils lz4 patch python3 python-is-python3 rsync schedtool \
+            squashfs-tools unzip xsltproc zip zlib1g-dev zstd
+          mkdir -p "$HOME/bin"
+          curl -fsSL https://storage.googleapis.com/git-repo-downloads/repo -o "$HOME/bin/repo"
+          chmod +x "$HOME/bin/repo"
+          echo "$HOME/bin" >> "$GITHUB_PATH"
+          git config --global user.name "github-actions"
+          git config --global user.email "github-actions@users.noreply.github.com"
+
+      - name: Maximize build space and swap
+        uses: easimon/maximize-build-space@c28619d8999a147d5e09c1199f84ff6af6ad5794
+        with:
+          root-reserve-mb: 8192
+          swap-size-mb: 14336
+
+      - name: Enable zram
+        run: |
+          if ! sudo modprobe zram; then
+            sudo apt-get update
+            sudo apt-get install -y "linux-modules-extra-$(uname -r)" && sudo modprobe zram || {
+              echo "zram unavailable on this runner"
+              exit 0
+            }
+          fi
+          size=$(( $(awk '/MemTotal/ {print $2}' /proc/meminfo) * 9 / 10 ))K
+          dev=$(sudo zramctl --find --size "$size" --algorithm zstd)
+          sudo mkswap "$dev"
+          sudo swapon -p 1000 "$dev"
+          swapon --show
+          free -h
+
+      - name: Checkout device tree
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          path: device-tree
+
+      - name: Sync recovery manifest
+        run: |
+          mkdir -p src
+          case "${{ matrix.recovery }}" in
+            twrp|yarp)
+              manifest="https://github.com/TWRP-Test/platform_manifest_twrp_aosp.git"
+              branch="twrp-16.0"
+              ;;
+            orangefox)
+              manifest="https://gitlab.com/OrangeFox/Manifest.git"
+              branch="fox_16.0"
+              ;;
+            aera)
+              manifest="https://github.com/AERA-Recovery/android_manifest.git"
+              branch="aera-16.0"
+              ;;
+            pbrp)
+              manifest="https://github.com/PitchBlackRecoveryProject/manifest_pb.git"
+              branch="android-14.0"
+              ;;
+            shrp)
+              manifest="https://github.com/SHRP/manifest.git"
+              branch="shrp-12.1"
+              ;;
+          esac
+          (cd src && bash ../device-tree/tools/ci_sync.sh "${{ matrix.recovery }}" "$manifest" "$branch")
+          mkdir -p src/device/infinix/Infinix-X6871
+          rsync -a --exclude=.git device-tree/ src/device/infinix/Infinix-X6871/
+          # Apply device patches while git metadata is intact, then reclaim disk space.
+          (cd src && source device/infinix/Infinix-X6871/vendorsetup.sh)
+          rm -rf src/.repo/project-objects src/.repo/projects
+          find src -mindepth 2 -maxdepth 6 -name .git \
+            -not -path 'src/build/make/.git' \
+            -not -path 'src/bootable/recovery/.git' \
+            -prune -exec rm -rf {} +
+          df -h src
+
+      - name: Build vendor_boot.img
+        shell: bash
+        run: |
+          set -o pipefail
+          cd src
+          export ALLOW_MISSING_DEPENDENCIES=true
+          export GOGC=50
+          export GOMEMLIMIT=10GiB
+          source build/envsetup.sh
+          case "${{ matrix.recovery }}" in
+            twrp|yarp|orangefox|aera)
+              lunch twrp_X6871-bp2a-eng || lunch twrp_X6871-eng
+              ;;
+            pbrp)
+              lunch pb_X6871-eng
+              ;;
+            shrp)
+              lunch omni_X6871-eng
+              ;;
+          esac
+          m vendorbootimage -j2 2>&1 | tee ../build.log
+
+      - name: Verify and package vendor_boot.img
+        run: |
+          date=$(date -u +%Y%m%d)
+          img="src/out/target/product/Infinix-X6871/vendor_boot.img"
+          test -f "$img"
+          mkdir -p dist
+          out_name="${{ matrix.recovery }}-Infinix-X6871-${date}-vendor_boot.img"
+          cp "$img" "dist/${out_name}"
+          python3 device-tree/tools/verify_vendor_boot.py \
+            "dist/${out_name}" \
+            "device-tree/prebuilt/dtb.img" | tee "dist/${out_name}.verify.json"
+          (cd dist && sha256sum "${out_name}" > "${out_name}.sha256")
+
+      - name: Upload recovery artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ${{ matrix.recovery }}-Infinix-X6871
+          path: dist/*
+          if-no-files-found: error
+
+      - name: Upload failure logs
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ${{ matrix.recovery }}-failure-logs
+          path: |
+            build.log
+            src/out/error.log
+          if-no-files-found: ignore
+
+  release:
+    name: Publish release
+    needs: build
+    if: inputs.release
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@d3f86a106a0bac45b0abf93d22962f4752f3646cd9
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65
+        with:
+          tag_name: build-${{ github.run_id }}
+          target_commitish: ${{ github.sha }}
+          name: Infinix GT 20 Pro (X6871) Recoveries (${{ github.run_id }})
+          files: dist/*
+          body: |
+            Automated vendor_boot.img builds for Infinix GT 20 Pro (Infinix-X6871).
+            Every image passed header v4, DTB SHA-256, and PLATFORM+RECOVERY ramdisk verification.
+
+            Flash:
+            ```
+            fastboot flash vendor_boot <image>.img
+            ```
