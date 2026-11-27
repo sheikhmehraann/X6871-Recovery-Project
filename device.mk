@@ -59,9 +59,10 @@ PRODUCT_USE_DYNAMIC_PARTITIONS := true
 PRODUCT_BUILD_SUPER_PARTITION := false
 PRODUCT_BUILD_SUPER_EMPTY_IMAGE := false
 
-# API level (verified from stock ro.board.api_level=31 / ro.vendor.api_level=31)
-PRODUCT_SHIPPING_API_LEVEL := 31
+# API levels and characteristics (verified from stock and live ROM)
+PRODUCT_SHIPPING_API_LEVEL := 34
 PRODUCT_TARGET_VNDK_VERSION := 31
+PRODUCT_CHARACTERISTICS := phone
 
 PRODUCT_PACKAGES_DEBUG += \
     bootctl \

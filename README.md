@@ -1,26 +1,29 @@
-# Recovery Device Tree for Infinix GT 20 Pro (X6871)
+# Recovery Device Tree for Infinix GT 20 Pro (Infinix-X6871)
 
 Self-contained recovery device tree for the Infinix GT 20 Pro (`Infinix-X6871`, MediaTek MT6895 / Dimensity 8200 Ultimate) targeting Android 16 with Linux 6.12 GKI kernel modules, Trustonic AIDL KeyMint/Gatekeeper decryption, display, touch, and haptics.
 
 Supports multiple recovery projects from a single repository with automatic target detection in `AndroidProducts.mk`, `BoardConfig.mk`, and `vendorsetup.sh`:
 
-- **TWRP** (Team Win Recovery Project)
-- **YARP** (Yet Another Recovery Project / TWRP 16 GUI2)
-- **OFRP** (OrangeFox Recovery Project)
-- **AERA** (AERA Recovery Project)
-- **PBRP** (PitchBlack Recovery Project)
-- **SHRP** (SkyHawk Recovery Project)
+- **TWRP** (Team Win Recovery Project, Android 16 — full ABI parity)
+- **YARP** (Yet Another Recovery Project / TWRP 16 GUI2 — full ABI parity)
+- **OFRP** (OrangeFox Recovery Project, `fox_16.0` — full ABI parity)
+- **AERA** (AERA Recovery Project, `aera-16.0` — full ABI parity)
+- **PBRP** (PitchBlack Recovery Project, `android-14.0` — builds cleanly; Android 14 `libc++.so`/`libbinder_ndk.so` lacks API 36 symbols required by stock Android 16 Trustonic/Boot HALs)
+- **SHRP** (SkyHawk Recovery Project, `shrp-12.1` — builds cleanly; Android 12.1 lacks API 36 symbols, `android.hardware.boot-V1-ndk.so`, and AIDL health service)
 - **Omni-based TWRP forks**
 
 ## Device Specifications
 
 | Field | Value |
 |---|---|
-| Device | Infinix GT 20 Pro |
-| Codename | `Infinix-X6871` |
-| SoC | MediaTek MT6895 (Dimensity 8200 Ultimate) |
-| Target OS | Android 16 (Linux 6.12 GKI, 4K page size) |
-| Display | 1080x2436 CSOT RM69220 144Hz + Pixelworks Iris 5 (`max-brightness=5119`) |
+| Market Name | Infinix GT 20 Pro |
+| Brand / Manufacturer | `Infinix` / `INFINIX` |
+| Model | `Infinix X6871` |
+| Codename / Board | `Infinix-X6871` |
+| Hardware Product SKU | `X6871-OP` (OTA assert: `Infinix-X6871,X6871,X6871-OP,X6871-IN`) |
+| SoC / Platform | MediaTek `mt6895` (Dimensity 8200 Ultimate) |
+| Target OS / API Levels | Android 16 (Linux 6.12 GKI, 4K page size; shipping API `34`, board/vendor API `31`) |
+| Display | 1080x2436 @ 480 dpi CSOT RM69220 144Hz + Pixelworks Iris 5 (`max-brightness=5119`) |
 | Touch | Goodix GT9916 (`adaptive-ts.ko` + `gt9916_common.ko`) |
 | Haptics | AWINIC RichTap (`tran_richtap_haptic_hv.ko`, `haptic_hv@5A`) |
 | Partition Layout | Virtual A/B with dynamic EROFS partitions (`super` 12.4 GB) |

@@ -203,7 +203,7 @@ jobs:
         with:
           tag_name: build-${{ github.run_id }}
           target_commitish: ${{ github.sha }}
-          name: Infinix GT 20 Pro (X6871) Recoveries (${{ github.run_id }})
+          name: Infinix GT 20 Pro (Infinix-X6871) Recoveries (${{ github.run_id }})
           files: dist/*
           body: |
             Automated vendor_boot.img builds for Infinix GT 20 Pro (Infinix-X6871).

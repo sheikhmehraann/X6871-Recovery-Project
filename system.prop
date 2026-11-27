@@ -1,3 +1,10 @@
+# Device identity
+ro.product.marketname=Infinix GT 20 Pro
+ro.orangefox.device_model=Infinix GT 20 Pro
+ro.aera.device_model=Infinix GT 20 Pro
+ro.sf.lcd_density=480
+ro.recovery.ui.margin_height=126
+
 # Fstab
 ro.postinstall.fstab.prefix=/system
 
@@ -7,8 +14,9 @@ ro.sys.usb.storage.type=mtp
 # Crypto
 ro.crypto.volume.filenames_mode=aes-256-cts
 
-# Gatekeeper
+# Gatekeeper & KeyMint
 ro.hardware.gatekeeper=trustonic
+ro.hardware.kmsetkey=trustonic
 
 # TEE
 ro.vendor.mtk_tee_gp_support=1
