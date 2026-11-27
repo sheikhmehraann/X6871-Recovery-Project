@@ -104,4 +104,11 @@ if has_project prebuilts/rust; then
     echo "Sparse rust: $rust"
     [ -n "$rust" ] || { echo "ERROR: RustDefaultVersion not found" >&2; exit 1; }
     sparse prebuilts/rust "linux-x86/$rust" linux-x86/stable bootstrap soong
+    if [ -L prebuilts/rust/linux-x86/stable/rustfmt ]; then
+        stable_ver=$(readlink prebuilts/rust/linux-x86/stable/rustfmt | sed -n 's|^\.\./\([^/]*\)/.*|\1|p')
+        if [ -n "$stable_ver" ] && [ "$stable_ver" != "$rust" ]; then
+            echo "Sparse rust stable target: linux-x86/$stable_ver/bin"
+            git -C prebuilts/rust sparse-checkout add "linux-x86/$stable_ver/bin"
+        fi
+    fi
 fi
