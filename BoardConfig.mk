@@ -197,7 +197,6 @@ endif
 
 # PitchBlack Recovery Project (PBRP)
 ifneq ($(wildcard vendor/pb/config/common.mk),)
-PB_DEVICE_MODEL := Infinix GT 20 Pro
 PB_DISABLE_DEFAULT_DM_VERITY := true
 PB_DISABLE_DEFAULT_TREBLE_COMP := true
 endif
