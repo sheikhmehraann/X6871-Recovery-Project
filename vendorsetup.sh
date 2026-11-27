@@ -48,7 +48,7 @@ detect_X6871_recovery() {
 		echo "PBRP"
 	elif [ -f "$root/vendor/shrp/shrp_final.sh" ]; then
 		echo "SHRP"
-	elif [ -d "$root/bootable/recovery/gui2" ] || [ -d "$root/external/lvgl" ]; then
+	elif [ -d "$root/bootable/recovery/gui2" ] || [ -f "$root/bootable/recovery/twrpminui/haptics.cpp" ]; then
 		echo "YARP"
 	else
 		echo "TWRP"
@@ -83,6 +83,8 @@ setup_X6871() {
 	# Haptics activation path across twrpminui (TWRP 16/YARP) and minuitwrp (OFRP/AERA/PBRP/SHRP/classic TWRP)
 	if [ -f "$root/bootable/recovery/twrpminui/haptics.cpp" ]; then
 		apply_X6871_patch "$root/bootable/recovery" "$dev/patches/0004-Change-haptics-activation-file-path.patch" || return 1
+	elif [ -f "$root/bootable/recovery/twrpminui/events.cpp" ]; then
+		apply_X6871_patch "$root/bootable/recovery" "$dev/patches/0017-Change-haptics-activation-file-path-twrpminui-events.patch" || return 1
 	elif [ -f "$root/bootable/recovery/minuitwrp/events.cpp" ]; then
 		apply_X6871_first_matching_patch "$root/bootable/recovery" \
 			"$dev/patches/0005-Change-haptics-activation-file-path-minuitwrp.patch" \
@@ -91,7 +93,7 @@ setup_X6871() {
 			return 1
 		}
 	else
-		echo "ERROR: Neither twrpminui/haptics.cpp nor minuitwrp/events.cpp found in $root/bootable/recovery." >&2
+		echo "ERROR: No supported haptics source file found in $root/bootable/recovery." >&2
 		return 1
 	fi
 

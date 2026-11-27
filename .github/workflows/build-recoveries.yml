@@ -126,8 +126,8 @@ jobs:
       - name: Build vendor_boot.img
         shell: bash
         run: |
-          set -o pipefail
-          cd src
+          set +e
+          cd src || exit 1
           export ALLOW_MISSING_DEPENDENCIES=true
           export GOGC=50
           export GOMEMLIMIT=10GiB
@@ -143,7 +143,16 @@ jobs:
               lunch omni_X6871-eng
               ;;
           esac
+          case "${TARGET_PRODUCT:-}" in
+            *_X6871) ;;
+            *)
+              echo "ERROR: lunch did not select an X6871 product (TARGET_PRODUCT=${TARGET_PRODUCT:-unset})" >&2
+              exit 1
+              ;;
+          esac
           m vendorbootimage -j2 2>&1 | tee ../build.log
+          rc=${PIPESTATUS[0]}
+          exit "$rc"
 
       - name: Verify and package vendor_boot.img
         run: |
