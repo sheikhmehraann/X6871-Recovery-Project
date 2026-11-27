@@ -29,7 +29,9 @@ AB_OTA_PARTITIONS += \
     odm_dlkm \
     product \
     system \
+    system_dlkm \
     system_ext \
+    vbmeta \
     vbmeta_system \
     vbmeta_vendor \
     vendor \

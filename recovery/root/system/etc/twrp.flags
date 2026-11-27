@@ -12,6 +12,7 @@
 /lk                emmc    /dev/block/by-name/lk                       flags=display="Bootloader (LK)";slotselect;backup=1
 /logo              emmc    /dev/block/by-name/logo                     flags=display="Logo";slotselect;backup=1;flashimg=1
 /tee               emmc    /dev/block/by-name/tee                      flags=display="TEE";slotselect;backup=1
+/tkv               emmc    /dev/block/by-name/tkv                      flags=display="TKV";slotselect;backup=1
 /spmfw             emmc    /dev/block/by-name/spmfw                    flags=display="SPMFW";slotselect
 /metadata          ext4    /dev/block/by-name/metadata                 flags=display="Metadata";backup=1
 /misc              emmc    /dev/block/by-name/misc                     flags=display="Misc";backup=1

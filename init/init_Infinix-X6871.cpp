@@ -24,6 +24,7 @@ void vendor_load_properties()
         "odm_dlkm.",
         "product.",
         "system.",
+        "system_dlkm.",
         "system_ext.",
         "vendor.",
         "vendor_dlkm.",
