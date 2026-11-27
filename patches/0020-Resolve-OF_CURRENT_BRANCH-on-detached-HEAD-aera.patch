@@ -1,0 +1,25 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: X6871-Recovery-Project <noreply@users.noreply.github.com>
+Date: Sat, 28 Nov 2026 00:00:00 +0000
+Subject: [PATCH] aera_build.mk: resolve OF_CURRENT_BRANCH on detached HEAD
+
+repo sync checks out bootable/recovery on a detached HEAD, making
+git branch --show-current return empty and OF_CURRENT_BRANCH fall back
+to "broken repo". Fall back to the matching remote tracking branch name
+at HEAD before defaulting to "broken repo".
+---
+diff --git a/aera_build.mk b/aera_build.mk
+index 1111111..2222222 100644
+--- a/aera_build.mk
++++ b/aera_build.mk
+@@ -51,6 +51,9 @@ ifeq ($(AERA_DEVICE_MODEL),)
+     LOCAL_CFLAGS += -DAERA_DEVICE_MODEL='"$(DEVICE)"'
+ endif
+ 
+ OF_CURRENT_BRANCH := $(shell git -C $(call my-dir) branch --show-current 2>/dev/null)
++ifeq ($(OF_CURRENT_BRANCH),)
++    OF_CURRENT_BRANCH := $(shell git -C $(call my-dir) for-each-ref --points-at=HEAD --format='%(refname:lstrip=3)' refs/remotes/ 2>/dev/null | grep -vx HEAD | head -n 1)
++endif
+ ifeq ($(OF_CURRENT_BRANCH),)
+     LOCAL_CFLAGS += -DOF_CURRENT_BRANCH='"broken repo"'
+ else

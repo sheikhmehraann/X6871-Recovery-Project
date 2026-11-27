@@ -238,3 +238,4 @@
 /lib/modules/adaptive-ts.ko: /lib/modules/transsion_tranlog.ko /lib/modules/mtk_disp_notify.ko /lib/modules/thd.ko
 /lib/modules/gt9916_common.ko: /lib/modules/adaptive-ts.ko
 /lib/modules/tran_richtap_haptic_hv.ko:
+/lib/modules/soc_temp_lvts.ko:

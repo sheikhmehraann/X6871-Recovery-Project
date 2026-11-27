@@ -26,6 +26,7 @@ Supports multiple recovery projects from a single repository with automatic targ
 | Display | 1080x2436 @ 480 dpi CSOT RM69220 144Hz + Pixelworks Iris 5 (`max-brightness=5119`) |
 | Touch | Goodix GT9916 (`adaptive-ts.ko` + `gt9916_common.ko`) |
 | Haptics | AWINIC RichTap (`tran_richtap_haptic_hv.ko`, `haptic_hv@5A`) |
+| Thermal | MediaTek LVTS (`soc_temp_lvts.ko`, `/sys/class/thermal/thermal_zone0/temp`) |
 | Partition Layout | Virtual A/B with dynamic EROFS partitions (`super` 12.4 GB) |
 | Recovery Image | `vendor_boot.img` (header v4, 64 MiB, zstd PLATFORM + empty RECOVERY fragment) |
 
@@ -48,8 +49,9 @@ git clone https://github.com/sheikhmehraann/X6871-Recovery-Project.git device/in
 repo init --depth=1 -u https://github.com/TWRP-Test/platform_manifest_twrp_aosp.git -b twrp-16.0
 repo sync
 git clone https://github.com/sheikhmehraann/X6871-Recovery-Project.git device/infinix/Infinix-X6871
+source device/infinix/Infinix-X6871/vendorsetup.sh
 source build/envsetup.sh
-lunch twrp_X6871-eng
+lunch twrp_X6871-bp2a-eng
 m vendorbootimage
 ```
 
@@ -58,8 +60,9 @@ m vendorbootimage
 Inside an OrangeFox `fox_16.0` workspace:
 
 ```bash
+source device/infinix/Infinix-X6871/vendorsetup.sh
 source build/envsetup.sh
-lunch twrp_X6871-eng
+lunch twrp_X6871-bp2a-eng
 m vendorbootimage
 ```
 
@@ -68,6 +71,7 @@ m vendorbootimage
 Inside an AERA `aera-16.0` workspace:
 
 ```bash
+source device/infinix/Infinix-X6871/vendorsetup.sh
 source build/envsetup.sh
 lunch twrp_X6871-bp2a-eng
 m vendorbootimage
@@ -78,6 +82,7 @@ m vendorbootimage
 Inside a PBRP workspace (`vendor/pb/config/common.mk` present):
 
 ```bash
+source device/infinix/Infinix-X6871/vendorsetup.sh
 source build/envsetup.sh
 lunch pb_X6871-eng
 m vendorbootimage
@@ -88,6 +93,7 @@ m vendorbootimage
 Inside an SHRP or Omni-based recovery workspace:
 
 ```bash
+source device/infinix/Infinix-X6871/vendorsetup.sh
 source build/envsetup.sh
 lunch omni_X6871-eng
 m vendorbootimage

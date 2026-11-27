@@ -88,3 +88,6 @@ on property:servicemanager.ready=true
 # Preload AWINIC RichTap haptic_ram.bin immediately instead of waiting for the 8s deferred workqueue.
 on property:sys.boot_completed=1
     write /sys/class/leds/vibrator_single/ram_update 1
+
+on property:twrp.storage.ready=1
+    write /sys/class/leds/vibrator_single/ram_update 1

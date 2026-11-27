@@ -131,6 +131,7 @@ jobs:
           export ALLOW_MISSING_DEPENDENCIES=true
           export GOGC=50
           export GOMEMLIMIT=10GiB
+          source device/infinix/Infinix-X6871/vendorsetup.sh || exit 1
           source build/envsetup.sh
           case "${{ matrix.recovery }}" in
             twrp|yarp|orangefox|aera)

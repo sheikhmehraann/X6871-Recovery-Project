@@ -234,3 +234,4 @@ mtk_irtx_pwm.ko
 adaptive-ts.ko
 gt9916_common.ko
 tran_richtap_haptic_hv.ko
+soc_temp_lvts.ko
