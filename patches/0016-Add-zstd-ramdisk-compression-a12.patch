@@ -6,7 +6,7 @@ diff --git a/core/Makefile b/core/Makefile
  COMPRESSION_COMMAND := $(LZ4) -l -12 --favor-decSpeed
  RAMDISK_EXT := .lz4
 +else ifeq ($(BOARD_RAMDISK_USE_ZSTD),true)
-+COMPRESSION_COMMAND_DEPS := $(ZSTD)
++COMPRESSION_COMMAND_DEPS :=
 +COMPRESSION_COMMAND := $(ZSTD) -T0 -19 --check
 +RAMDISK_EXT := .zst
  else ifeq ($(BOARD_RAMDISK_USE_LZMA),true)
@@ -19,7 +19,7 @@ diff --git a/core/config.mk b/core/config.mk
  MINIGZIP := $(HOST_OUT_EXECUTABLES)/minigzip$(HOST_EXECUTABLE_SUFFIX)
  LZ4 := $(HOST_OUT_EXECUTABLES)/lz4$(HOST_EXECUTABLE_SUFFIX)
  LZMA := prebuilts/tools-lineage/linux-x86/bin/lzma
-+ZSTD := $(HOST_OUT_EXECUTABLES)/zstd$(HOST_EXECUTABLE_SUFFIX)
++ZSTD := /usr/bin/zstd
  ifeq (,$(strip $(BOARD_CUSTOM_MKBOOTIMG)))
  MKBOOTIMG := $(HOST_OUT_EXECUTABLES)/mkbootimg$(HOST_EXECUTABLE_SUFFIX)
  else
