@@ -1,0 +1,22 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: X6871 Recovery Contributors <dev@localhost>
+Date: Fri, 27 Nov 2026 00:00:00 +0000
+Subject: [PATCH] fs_mgr: fall back to libfscrypt when libfscrypttwrp is absent
+
+SHRP android-12.1 tracks TeamWin/android_system_core (which references
+libfscrypttwrp from TeamWin/android_vendor_twrp) alongside SHRP's older
+vendor/twrp tree that does not define libfscrypttwrp. Fall back to the
+AOSP system/extras/libfscrypt library when libfscrypttwrp is absent.
+---
+diff --git a/fs_mgr/Android.bp b/fs_mgr/Android.bp
+--- a/fs_mgr/Android.bp
++++ b/fs_mgr/Android.bp
+@@ -104,7 +104,7 @@ cc_defaults {
+         "liblogwrap",
+         "libdm",
+         "libext2_uuid",
+-        "libfscrypttwrp",
++        "libfscrypt",
+         "libfstab",
+     ],
+     cppflags: [

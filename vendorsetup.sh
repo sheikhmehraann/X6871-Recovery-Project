@@ -80,6 +80,14 @@ setup_X6871() {
 		}
 	fi
 
+	# SHRP android-12.1 pairs TeamWin system/core (libfscrypttwrp) with SHRP vendor/twrp (missing libfscrypt)
+	if [ -f "$root/system/core/fs_mgr/Android.bp" ] && \
+	   grep -q '"libfscrypttwrp"' "$root/system/core/fs_mgr/Android.bp" && \
+	   [ ! -d "$root/vendor/twrp/libfscrypt" ] && \
+	   [ ! -d "$root/vendor/pb/libfscrypt" ]; then
+		apply_X6871_patch "$root/system/core" "$dev/patches/0019-Use-libfscrypt-when-libfscrypttwrp-absent.patch" || return 1
+	fi
+
 	# Haptics activation path across twrpminui (TWRP 16/YARP) and minuitwrp (OFRP/AERA/PBRP/SHRP/classic TWRP)
 	if [ -f "$root/bootable/recovery/twrpminui/haptics.cpp" ]; then
 		apply_X6871_patch "$root/bootable/recovery" "$dev/patches/0004-Change-haptics-activation-file-path.patch" || return 1
@@ -102,7 +110,8 @@ setup_X6871() {
 		apply_X6871_first_matching_patch "$root/bootable/recovery" \
 			"$dev/patches/0006-Set-twrp-storage-ready-for-OrangeFox.patch" \
 			"$dev/patches/0012-Set-twrp-storage-ready-for-pbrp.patch" \
-			"$dev/patches/0013-Set-twrp-storage-ready-for-shrp.patch" || {
+			"$dev/patches/0013-Set-twrp-storage-ready-for-shrp.patch" \
+			"$dev/patches/0018-Set-twrp-storage-ready-for-twrp16.patch" || {
 			echo "ERROR: Could not patch twrp.storage.ready in $root/bootable/recovery/twrp.cpp." >&2
 			return 1
 		}
