@@ -144,7 +144,6 @@ TARGET_SCREEN_HEIGHT := 2436
 TW_FRAMERATE := 120
 TW_DEFAULT_BRIGHTNESS := 2047
 TW_MAX_BRIGHTNESS := 5119
-TW_NO_SCREEN_BLANK := true
 
 # OrangeFox Recovery Project (OFRP)
 ifneq ($(wildcard bootable/recovery/orangefox.mk),)

@@ -103,5 +103,5 @@ if has_project prebuilts/rust; then
     rust=$(sed -n 's/.*RustDefaultVersion *= *"\([0-9.]*\)".*/\1/p' build/soong/rust/config/global.go | head -n1)
     echo "Sparse rust: $rust"
     [ -n "$rust" ] || { echo "ERROR: RustDefaultVersion not found" >&2; exit 1; }
-    sparse prebuilts/rust "linux-x86/$rust" bootstrap soong
+    sparse prebuilts/rust "linux-x86/$rust" linux-x86/stable bootstrap soong
 fi
