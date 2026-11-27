@@ -62,7 +62,13 @@ PRODUCT_BUILD_SUPER_PARTITION := false
 PRODUCT_BUILD_SUPER_EMPTY_IMAGE := false
 
 # API levels and characteristics (verified from stock and live ROM)
+# Clamp shipping API level to 32 under Android 12.1 manifests (BOARD_SYSTEMSDK_VERSIONS=32);
+# init_Infinix-X6871 restores ro.product.first_api_level=34 at runtime.
+ifneq ($(wildcard vendor/shrp/shrp_final.sh),)
+PRODUCT_SHIPPING_API_LEVEL := 32
+else
 PRODUCT_SHIPPING_API_LEVEL := 34
+endif
 PRODUCT_TARGET_VNDK_VERSION := 31
 PRODUCT_CHARACTERISTICS := phone
 
