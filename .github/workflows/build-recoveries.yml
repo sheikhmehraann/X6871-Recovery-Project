@@ -1,4 +1,5 @@
 name: Build Recoveries
+run-name: Build ${{ inputs.recovery }} recovery
 
 on:
   workflow_dispatch:
@@ -86,6 +87,14 @@ jobs:
         with:
           path: device-tree
 
+      - name: Restore ccache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ccache
+          key: ccache-${{ matrix.recovery }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            ccache-${{ matrix.recovery }}-
+
       - name: Sync recovery manifest
         run: |
           mkdir -p src
@@ -124,6 +133,7 @@ jobs:
           df -h src
 
       - name: Build vendor_boot.img
+        id: build
         shell: bash
         run: |
           set +e
@@ -131,6 +141,14 @@ jobs:
           export ALLOW_MISSING_DEPENDENCIES=true
           export GOGC=50
           export GOMEMLIMIT=10GiB
+          export USE_CCACHE=1
+          export CCACHE_EXEC=/usr/bin/ccache
+          export CCACHE_DIR="$GITHUB_WORKSPACE/ccache"
+          export CCACHE_COMPRESS=1
+          export CCACHE_COMPRESSLEVEL=6
+          mkdir -p "$CCACHE_DIR"
+          ccache -M 1.2G
+          ccache -z
           source device/infinix/Infinix-X6871/vendorsetup.sh || exit 1
           source build/envsetup.sh
           case "${{ matrix.recovery }}" in
@@ -151,9 +169,18 @@ jobs:
               exit 1
               ;;
           esac
-          m vendorbootimage -j2 2>&1 | tee ../build.log
+          m vendorbootimage -j"$(nproc)" 2>&1 | tee ../build.log
           rc=${PIPESTATUS[0]}
+          ccache -s
           exit "$rc"
+
+      - name: Save ccache
+        if: always() && steps.build.outcome != 'skipped'
+        continue-on-error: true
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ccache
+          key: ccache-${{ matrix.recovery }}-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Verify and package vendor_boot.img
         run: |
