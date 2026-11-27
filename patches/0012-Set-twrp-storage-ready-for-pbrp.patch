@@ -1,0 +1,21 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: X6871 Recovery Contributors <dev@localhost>
+Date: Fri, 27 Nov 2026 00:00:00 +0000
+Subject: [PATCH] Set twrp.storage.ready after fstab processing (PBRP/TWRP)
+
+Legacy TWRP and PBRP trees do not set twrp.storage.ready, preventing
+init.tee.rc and init.recovery.mt6895.rc from starting mobicore,
+tee-service, gatekeeper, and KeyMint before decryption.
+---
+diff --git a/twrp.cpp b/twrp.cpp
+--- a/twrp.cpp
++++ b/twrp.cpp
+@@ -429,6 +429,8 @@ int main(int argc, char **argv) {
+ 		LOGERR("Failing out of recovery due to problem with fstab.\n");
+ 		return -1;
+ 	}
++
++	property_set("twrp.storage.ready", "1");
+ 
+ #ifdef TW_LOAD_VENDOR_MODULES
+ 	if (startup.Get_Fastboot_Mode()) {

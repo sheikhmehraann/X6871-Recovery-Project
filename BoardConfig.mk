@@ -31,9 +31,10 @@ TARGET_RECOVERY_DEVICE_MODULES += libinit_Infinix-X6871
 # Build overrides
 BUILD_BROKEN_DUP_RULES := true
 BUILD_BROKEN_ELF_PREBUILT_PRODUCT_COPY_FILES := true
+BUILD_BROKEN_PLUGIN_VALIDATION += soong-libaosprecovery_defaults soong-libguitwrp_defaults soong-libminuitwrp_defaults soong-vold_defaults
 ALLOW_MISSING_DEPENDENCIES := true
 
-# Kernel / vendor_boot header v4 (verified from stock X6871-16.3.0.155SP22 vendor_boot.img)
+# Kernel / vendor_boot header v4
 TARGET_NO_KERNEL := true
 BOARD_KERNEL_SEPARATED_DTBO := true
 BOARD_RAMDISK_USE_ZSTD := true
@@ -62,7 +63,7 @@ BOARD_MKBOOTIMG_ARGS += --dtb_offset $(BOARD_DTB_OFFSET)
 # AVB
 BOARD_AVB_ENABLE := true
 
-# Partitions (verified from MT6895_Android_scatter.xml and super.img LP metadata)
+# Partitions
 BOARD_FLASH_BLOCK_SIZE := 262144
 BOARD_VENDOR_BOOTIMAGE_PARTITION_SIZE := 67108864
 BOARD_USES_METADATA_PARTITION := true
@@ -105,6 +106,7 @@ TARGET_USES_MKE2FS := true
 # Crypto (FBE v2 + metadata encryption)
 TW_INCLUDE_CRYPTO := true
 TW_INCLUDE_CRYPTO_FBE := true
+TW_INCLUDE_FBE_METADATA_DECRYPT := true
 TW_USE_DMCTL := true
 TW_USE_FSCRYPT_POLICY := 2
 TW_FORCE_KEYMASTER_VER := true
@@ -116,7 +118,7 @@ PLATFORM_VERSION_LAST_STABLE := $(PLATFORM_VERSION)
 VENDOR_SECURITY_PATCH := $(PLATFORM_SECURITY_PATCH)
 BOOT_SECURITY_PATCH := $(PLATFORM_SECURITY_PATCH)
 
-# Tools & features
+# Tools & features (TWRP / YARP common)
 TW_INCLUDE_FB2PNG := true
 TW_INCLUDE_NTFS_3G := true
 TW_INCLUDE_REPACKTOOLS := false
@@ -134,8 +136,8 @@ TWRP_INCLUDE_LOGCAT := true
 TARGET_RECOVERY_DEVICE_MODULES += debuggerd strace
 RECOVERY_BINARY_SOURCE_FILES += $(TARGET_OUT_EXECUTABLES)/debuggerd $(TARGET_OUT_EXECUTABLES)/strace
 
-# Display (verified from stock dtbo.img: max-brightness=5119, 1080x2436)
-TW_DEVICE_VERSION := X6871-16.3.0.155
+# Display
+TW_DEVICE_VERSION := X6871
 TW_THEME := portrait_hdpi
 TARGET_SCREEN_WIDTH := 1080
 TARGET_SCREEN_HEIGHT := 2436
@@ -144,7 +146,8 @@ TW_DEFAULT_BRIGHTNESS := 2047
 TW_MAX_BRIGHTNESS := 5119
 TW_NO_SCREEN_BLANK := true
 
-# OrangeFox (ignored by plain TWRP builds)
+# OrangeFox Recovery Project (OFRP)
+ifneq ($(wildcard bootable/recovery/orangefox.mk),)
 OF_MAINTAINER ?= sheikhmehraann
 OF_DEFAULT_KEYMASTER_VERSION := 4.1
 OF_NO_REFLASH_CURRENT_ORANGEFOX := 1
@@ -159,3 +162,64 @@ OF_CLOCK_POS := 1
 OF_USE_GREEN_LED := 0
 OF_FLASHLIGHT_ENABLE := 0
 OF_QUICK_BACKUP_LIST := /boot;/vendor_boot;/dtbo;/data;
+endif
+
+# AERA Recovery Project
+ifneq ($(wildcard bootable/recovery/aera_config.mk),)
+AERA_MAINTAINER ?= sheikhmehraann
+AERA_AB_DEVICE := 1
+AERA_VIRTUAL_AB_DEVICE := 1
+AERA_VENDOR_BOOT_RECOVERY := 1
+AERA_DISABLE_UPDATEZIP := 1
+AERA_DYNAMIC_FULL_SIZE := 12426428416
+AERA_DEFAULT_KEYMASTER_VERSION := 4.1
+AERA_NO_REFLASH_CURRENT_RECOVERY := 1
+AERA_USE_DMCTL := 1
+AERA_ENABLE_LPTOOLS := 1
+AERA_ENABLE_ALL_PARTITION_TOOLS := 1
+AERA_USE_NANO_EDITOR := 1
+AERA_USE_AIDL_BOOT_CONTROL := 1
+AERA_FORCE_DATA_FORMAT_F2FS := 1
+AERA_WIPE_METADATA_AFTER_DATAFORMAT := 1
+AERA_ENABLE_FRP_WIPE := 1
+AERA_ENABLE_ROOT_MANAGER := 1
+AERA_ROOT_MODULE_KERNELS := 6.12
+AERA_UI_ADAPTIVE_RESOLUTION := true
+AERA_SUPPORT_INPUT_FF_HAPTICS := true
+AERA_SCREEN_H := 2436
+AERA_STATUS_H := 96
+AERA_STATUS_INDENT_LEFT := 48
+AERA_STATUS_INDENT_RIGHT := 48
+AERA_CLOCK_POS := 1
+AERA_USE_GREEN_LED := 0
+AERA_FLASHLIGHT_ENABLE := 0
+AERA_QUICK_BACKUP_LIST := /boot;/vendor_boot;/dtbo;/data;
+endif
+
+# PitchBlack Recovery Project (PBRP)
+ifneq ($(wildcard vendor/pb/config/common.mk),)
+PB_DEVICE_MODEL := Infinix GT 20 Pro
+PB_DISABLE_DEFAULT_DM_VERITY := true
+PB_DISABLE_DEFAULT_TREBLE_COMP := true
+endif
+
+# SkyHawk Recovery Project (SHRP)
+ifneq ($(wildcard vendor/shrp/shrp_final.sh),)
+SHRP_PATH := $(DEVICE_PATH)
+SHRP_MAINTAINER ?= sheikhmehraann
+SHRP_DEVICE_CODE := X6871
+SHRP_AB := true
+SHRP_DEVICE_TYPE := A_B
+SHRP_REC_TYPE := SAR
+SHRP_REC := /dev/block/by-name/vendor_boot
+SHRP_INTERNAL := /sdcard
+SHRP_OTG := /usbotg
+SHRP_FLASH := 0
+SHRP_EDL_MODE := 0
+SHRP_DARK := true
+SHRP_EXPRESS := true
+SHRP_EXPRESS_USE_DATA := true
+SHRP_NOTCH := true
+SHRP_STATUSBAR_LEFT_PADDING := 48
+SHRP_STATUSBAR_RIGHT_PADDING := 48
+endif

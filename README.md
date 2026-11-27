@@ -1,18 +1,25 @@
 # Recovery Device Tree for Infinix GT 20 Pro (X6871)
 
-Self-contained recovery device tree for the Infinix GT 20 Pro (`Infinix-X6871`, MediaTek MT6895 / Dimensity 8200 Ultimate), built from stock `X6871-16.3.0.155SP22(OP009PF001AZ)` firmware (Android 16, Linux GKI 6.12.38).
+Self-contained recovery device tree for the Infinix GT 20 Pro (`Infinix-X6871`, MediaTek MT6895 / Dimensity 8200 Ultimate) targeting Android 16 with Linux 6.12 GKI kernel modules, Trustonic AIDL KeyMint/Gatekeeper decryption, display, touch, and haptics.
 
-Supports both TWRP 16.0 and OrangeFox 16.0 in a single repository with no external common-tree dependency.
+Supports multiple recovery projects from a single repository with automatic target detection in `AndroidProducts.mk`, `BoardConfig.mk`, and `vendorsetup.sh`:
+
+- **TWRP** (Team Win Recovery Project)
+- **YARP** (Yet Another Recovery Project / TWRP 16 GUI2)
+- **OFRP** (OrangeFox Recovery Project)
+- **AERA** (AERA Recovery Project)
+- **PBRP** (PitchBlack Recovery Project)
+- **SHRP** (SkyHawk Recovery Project)
+- **Omni-based TWRP forks**
 
 ## Device Specifications
 
 | Field | Value |
 |---|---|
 | Device | Infinix GT 20 Pro |
-| Codename | `Infinix-X6871` (`x6871_h962` / `X6871-OP` / `X6871-IN`) |
+| Codename | `Infinix-X6871` |
 | SoC | MediaTek MT6895 (Dimensity 8200 Ultimate) |
-| Firmware Base | `X6871-16.3.0.155SP22` (`16/BP2A.250605.031.A3/301550050`, verified identical to live `X6871-IN` `301550059`) |
-| Kernel | Linux 6.12.38 GKI (`android16-6.12`, 4K page size) |
+| Target OS | Android 16 (Linux 6.12 GKI, 4K page size) |
 | Display | 1080x2436 CSOT RM69220 144Hz + Pixelworks Iris 5 (`max-brightness=5119`) |
 | Touch | Goodix GT9916 (`adaptive-ts.ko` + `gt9916_common.ko`) |
 | Haptics | AWINIC RichTap (`tran_richtap_haptic_hv.ko`, `haptic_hv@5A`) |
@@ -21,14 +28,18 @@ Supports both TWRP 16.0 and OrangeFox 16.0 in a single repository with no extern
 
 ## Requirements
 
-- Android 16 (`X6871-16.3.0.155` or ABI-compatible Linux 6.12.38 firmware). Android 15 and older firmware are not supported.
-- All packaged kernel modules, DTB, Trustonic TEE binaries, libraries, `mcRegistry` drivers/trustlets, VINTF fragments, and firmware blobs are extracted directly from stock `X6871-16.3.0.155SP22(OP009PF001AZ)`.
+- Android 16 with Linux 6.12 GKI kernel ABI. Android 15 and older kernels are not supported.
+- Clone this repository to `device/infinix/Infinix-X6871` inside your chosen recovery source tree.
+
+```bash
+git clone https://github.com/sheikhmehraann/X6871-Recovery-Project.git device/infinix/Infinix-X6871
+```
 
 ## Building
 
-### TWRP 16.0
+`vendorsetup.sh` automatically detects the active recovery source tree (`TWRP`, `YARP`, `OFRP`, `AERA`, `PBRP`, `SHRP`), applies only the matching patches, and exports the required build variables.
 
-Use the `TWRP-Test` AOSP manifest (`twrp-16.0` branch):
+### TWRP / YARP (Android 16)
 
 ```bash
 repo init --depth=1 -u https://github.com/TWRP-Test/platform_manifest_twrp_aosp.git -b twrp-16.0
@@ -39,9 +50,9 @@ lunch twrp_X6871-eng
 m vendorbootimage
 ```
 
-### OrangeFox 16.0
+### OrangeFox (OFRP)
 
-Clone this repository to `device/infinix/Infinix-X6871` inside an OrangeFox `fox_16.0` workspace:
+Inside an OrangeFox `fox_16.0` workspace:
 
 ```bash
 source build/envsetup.sh
@@ -49,9 +60,39 @@ lunch twrp_X6871-eng
 m vendorbootimage
 ```
 
-`vendorsetup.sh` automatically detects whether `bootable/recovery` is TWRP 16.0 or OrangeFox 16.0 and applies only the matching patches.
+### AERA Recovery Project
+
+Inside an AERA `aera-16.0` workspace:
+
+```bash
+source build/envsetup.sh
+lunch twrp_X6871-bp2a-eng
+m vendorbootimage
+```
+
+### PitchBlack (PBRP)
+
+Inside a PBRP workspace (`vendor/pb/config/common.mk` present):
+
+```bash
+source build/envsetup.sh
+lunch pb_X6871-eng
+m vendorbootimage
+```
+
+### SkyHawk (SHRP) / Omni-based TWRP
+
+Inside an SHRP or Omni-based recovery workspace:
+
+```bash
+source build/envsetup.sh
+lunch omni_X6871-eng
+m vendorbootimage
+```
 
 Output image: `out/target/product/Infinix-X6871/vendor_boot.img`
+
+Note: Prebuilt kernel modules, Trustonic AIDL HALs, and VINTF manifests in this tree target Android 16 / Linux 6.12. Building under older Android 11/12/14 recovery manifests (such as upstream PBRP/SHRP branches) requires matching Android 16 platform sources or updated HAL/SEPolicy compatibility in the host manifest.
 
 ## Flashing
 
@@ -63,7 +104,7 @@ Do not use `fastboot reboot recovery`. Power off or reboot and hold **Power + Vo
 
 ## Updating Prebuilt Kernel Modules
 
-When replacing `adaptive-ts.ko` or `tran_richtap_haptic_hv.ko` from a newer stock `odm_dlkm` dump, re-apply both boot-mode patches:
+When replacing `adaptive-ts.ko` or `tran_richtap_haptic_hv.ko` from a newer stock `odm_dlkm` image, re-apply both boot-mode patches:
 
 ```bash
 python3 tools/patch_adaptive_ts_ko.py recovery/root/lib/modules/adaptive-ts.ko
@@ -74,8 +115,11 @@ Both scripts verify unique ARM64 instruction signatures before writing and suppo
 
 ## Credits
 
-- [rama982 / ramabondanp](https://github.com/ramabondanp) — original MT6895/X6871 TWRP 16.0 and OrangeFox 16.0 architecture, patches, and module patch tools
-- Team Win Recovery Project
+- [rama982 / ramabondanp](https://github.com/ramabondanp) — original MT6895/X6871 recovery architecture, patches, and module patch tools
+- Team Win Recovery Project / YARP
 - OrangeFox Recovery Project
+- AERA Recovery Project
+- PitchBlack Recovery Project
+- SkyHawk Recovery Project
 - LineageOS
-- MediaTek and Transsion for stock firmware binaries
+- MediaTek and Transsion

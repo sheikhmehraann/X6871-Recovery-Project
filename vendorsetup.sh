@@ -6,80 +6,166 @@
 apply_X6871_patch() {
 	local tree="$1"
 	local patch="$2"
+	local optional="${3:-0}"
 	if git -C "$tree" apply --reverse --check "$patch" >/dev/null 2>&1; then
 		echo "Already applied: $(basename "$patch")"
-	elif git -C "$tree" apply --check "$patch"; then
+	elif git -C "$tree" apply --check "$patch" >/dev/null 2>&1; then
 		git -C "$tree" apply "$patch" || return 1
 		echo "Applied: $(basename "$patch")"
+	elif [ "$optional" = "1" ]; then
+		echo "Skipped (not applicable): $(basename "$patch")"
 	else
 		echo "ERROR: Cannot apply $patch to $tree; resolve the conflict first." >&2
 		return 1
 	fi
 }
 
+apply_X6871_first_matching_patch() {
+	local tree="$1"
+	shift
+	local patch
+	for patch in "$@"; do
+		if git -C "$tree" apply --reverse --check "$patch" >/dev/null 2>&1; then
+			echo "Already applied: $(basename "$patch")"
+			return 0
+		fi
+		if git -C "$tree" apply --check "$patch" >/dev/null 2>&1; then
+			git -C "$tree" apply "$patch" || return 1
+			echo "Applied: $(basename "$patch")"
+			return 0
+		fi
+	done
+	return 1
+}
+
+detect_X6871_recovery() {
+	local root="$1"
+	if [ -f "$root/bootable/recovery/aera_config.mk" ]; then
+		echo "AERA"
+	elif [ -f "$root/bootable/recovery/orangefox.mk" ]; then
+		echo "OFRP"
+	elif [ -f "$root/vendor/pb/config/common.mk" ]; then
+		echo "PBRP"
+	elif [ -f "$root/vendor/shrp/shrp_final.sh" ]; then
+		echo "SHRP"
+	elif [ -d "$root/bootable/recovery/gui2" ] || [ -d "$root/external/lvgl" ]; then
+		echo "YARP"
+	else
+		echo "TWRP"
+	fi
+}
+
 setup_X6871() {
 	local root
 	local dev
+	local rec
 	root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../.." && pwd) || return 1
 	dev="$root/device/infinix/Infinix-X6871"
+	rec=$(detect_X6871_recovery "$root")
 
-	if [ ! -d "$root/external/gflags" ]; then
+	echo "Detected recovery tree: $rec"
+
+	if [ -d "$root/external" ] && [ ! -d "$root/external/gflags" ]; then
 		git clone https://android.googlesource.com/platform/external/gflags/ -b android-12.1.0_r4 "$root/external/gflags" || return 1
 	fi
 
-	# Build system: zstd ramdisk support
-	apply_X6871_patch "$root/build/make" "$dev/patches/0001-Add-zstd-ramdisk-compression.patch" || return 1
+	# Build system: zstd ramdisk compression
+	if [ -f "$root/build/make/core/Makefile" ] && ! grep -q 'BOARD_RAMDISK_USE_ZSTD' "$root/build/make/core/Makefile"; then
+		apply_X6871_patch "$root/build/make" "$dev/patches/0001-Add-zstd-ramdisk-compression.patch" || return 1
+	fi
 
-	# Haptics activation path (TWRP 16.0 vs OrangeFox 16.0 minuitwrp)
+	# Haptics activation path across twrpminui (TWRP 16/YARP) and minuitwrp (OFRP/AERA/PBRP/SHRP/classic TWRP)
 	if [ -f "$root/bootable/recovery/twrpminui/haptics.cpp" ]; then
 		apply_X6871_patch "$root/bootable/recovery" "$dev/patches/0004-Change-haptics-activation-file-path.patch" || return 1
 	elif [ -f "$root/bootable/recovery/minuitwrp/events.cpp" ]; then
-		apply_X6871_patch "$root/bootable/recovery" "$dev/patches/0005-Change-haptics-activation-file-path-minuitwrp.patch" || return 1
+		apply_X6871_first_matching_patch "$root/bootable/recovery" \
+			"$dev/patches/0005-Change-haptics-activation-file-path-minuitwrp.patch" \
+			"$dev/patches/0014-Change-haptics-activation-file-path-minuitwrp-generic.patch" || {
+			echo "ERROR: No haptics patch matched $root/bootable/recovery/minuitwrp/events.cpp." >&2
+			return 1
+		}
 	else
 		echo "ERROR: Neither twrpminui/haptics.cpp nor minuitwrp/events.cpp found in $root/bootable/recovery." >&2
 		return 1
 	fi
 
-	# TWRP 16.0 DRM plane fallback and disabled repacking guards
+	# Ensure twrp.storage.ready is set before decryption so init starts mobicore and Trustonic HALs
+	if [ -f "$root/bootable/recovery/twrp.cpp" ] && ! grep -q 'twrp.storage.ready' "$root/bootable/recovery/twrp.cpp"; then
+		apply_X6871_first_matching_patch "$root/bootable/recovery" \
+			"$dev/patches/0006-Set-twrp-storage-ready-for-OrangeFox.patch" \
+			"$dev/patches/0012-Set-twrp-storage-ready-for-pbrp.patch" \
+			"$dev/patches/0013-Set-twrp-storage-ready-for-shrp.patch" || {
+			echo "ERROR: Could not patch twrp.storage.ready in $root/bootable/recovery/twrp.cpp." >&2
+			return 1
+		}
+	fi
+
+	# TWRP 16 / YARP DRM plane fallback and disabled repacking guards
 	if [ -f "$root/bootable/recovery/twrpminui/graphics_drm.cpp" ]; then
-		apply_X6871_patch "$root/bootable/recovery" "$dev/patches/0003-Fallback-to-unfiltered-DRM-plane-selection.patch" || return 1
+		apply_X6871_patch "$root/bootable/recovery" "$dev/patches/0003-Fallback-to-unfiltered-DRM-plane-selection.patch" 1 || return 1
 	fi
 
 	if grep -q 'twrpGlobalVars' "$root/bootable/recovery/Android.bp" 2>/dev/null; then
-		apply_X6871_patch "$root/bootable/recovery" "$dev/patches/0002-Respect-disabled-repacking.patch" || return 1
+		apply_X6871_patch "$root/bootable/recovery" "$dev/patches/0002-Respect-disabled-repacking.patch" 1 || return 1
 	fi
 
-	# OrangeFox 16.0 specific patches and build flags
-	if [ -f "$root/bootable/recovery/orangefox.mk" ]; then
-		apply_X6871_patch "$root/bootable/recovery" "$dev/patches/0006-Set-twrp-storage-ready-for-OrangeFox.patch" || return 1
-		apply_X6871_patch "$root/bootable/recovery" "$dev/patches/0007-Skip-data-size-scan-before-decrypt.patch" || return 1
-		apply_X6871_patch "$root/bootable/recovery" "$dev/patches/0008-Use-Dark-style-as-default-theme.patch" || return 1
-		apply_X6871_patch "$root/bootable/recovery" "$dev/patches/0009-Improve-USB-OTG-naming-and-automount.patch" || return 1
-		apply_X6871_patch "$root/bootable/recovery" "$dev/patches/0010-Sync-usb_otg-symlink-for-mounted-USB-OTG.patch" || return 1
-		apply_X6871_patch "$root/bootable/recovery" "$dev/patches/0011-Resolve-OF_CURRENT_BRANCH-on-detached-HEAD.patch" || return 1
+	case "$rec" in
+		OFRP)
+			apply_X6871_patch "$root/bootable/recovery" "$dev/patches/0007-Skip-data-size-scan-before-decrypt.patch" 1 || return 1
+			apply_X6871_patch "$root/bootable/recovery" "$dev/patches/0008-Use-Dark-style-as-default-theme.patch" 1 || return 1
+			apply_X6871_patch "$root/bootable/recovery" "$dev/patches/0009-Improve-USB-OTG-naming-and-automount.patch" 1 || return 1
+			apply_X6871_patch "$root/bootable/recovery" "$dev/patches/0010-Sync-usb_otg-symlink-for-mounted-USB-OTG.patch" 1 || return 1
+			apply_X6871_patch "$root/bootable/recovery" "$dev/patches/0011-Resolve-OF_CURRENT_BRANCH-on-detached-HEAD.patch" 1 || return 1
 
-		export FOX_VIRTUAL_AB_DEVICE=1
-		export FOX_VENDOR_BOOT_RECOVERY=1
-		export FOX_DISABLE_UPDATEZIP=1
-		export FOX_INSTALLER_VENDOR_BOOT_RAMDISK_INSTALL=0
-		export FOX_VARIANT="k6.12"
-		export FOX_NO_BLANK_DT2W=1
-		export OF_MAINTAINER="${OF_MAINTAINER:-sheikhmehraann}"
-		export OF_USE_GREEN_LED=0
-		export FOX_ENABLE_APP_MANAGER=1
-		export FOX_ENABLE_KERNELSU_SUPPORT=1
-		export FOX_DELETE_AROMAFM=1
-		export FOX_USE_BASH_SHELL=1
-		export FOX_ASH_IS_BASH=1
-		export FOX_USE_NANO_EDITOR=1
-		export FOX_USE_TAR_BINARY=1
-		export FOX_USE_LZ4_BINARY=1
-		export FOX_USE_ZSTD_BINARY=1
-		export FOX_USE_SED_BINARY=1
-		export FOX_USE_XZ_UTILS=1
-	fi
+			export FOX_VIRTUAL_AB_DEVICE=1
+			export FOX_VENDOR_BOOT_RECOVERY=1
+			export FOX_DISABLE_UPDATEZIP=1
+			export FOX_INSTALLER_VENDOR_BOOT_RAMDISK_INSTALL=0
+			export FOX_VARIANT="k6.12"
+			export FOX_NO_BLANK_DT2W=1
+			export OF_MAINTAINER="${OF_MAINTAINER:-sheikhmehraann}"
+			export OF_USE_GREEN_LED=0
+			export FOX_ENABLE_APP_MANAGER=1
+			export FOX_ENABLE_KERNELSU_SUPPORT=1
+			export FOX_DELETE_AROMAFM=1
+			export FOX_USE_BASH_SHELL=1
+			export FOX_ASH_IS_BASH=1
+			export FOX_USE_NANO_EDITOR=1
+			export FOX_USE_TAR_BINARY=1
+			export FOX_USE_LZ4_BINARY=1
+			export FOX_USE_ZSTD_BINARY=1
+			export FOX_USE_SED_BINARY=1
+			export FOX_USE_XZ_UTILS=1
+			;;
+		AERA)
+			export LC_ALL="C"
+			export AERA_AB_DEVICE=1
+			export AERA_VIRTUAL_AB_DEVICE=1
+			export AERA_VENDOR_BOOT_RECOVERY=1
+			export AERA_DISABLE_UPDATEZIP=1
+			export AERA_INSTALLER_VENDOR_BOOT_RAMDISK_INSTALL=0
+			export AERA_DELETE_AROMAFM=1
+			export AERA_ENABLE_ROOT_MANAGER=1
+			export AERA_ROOT_MODULE_KERNELS="6.12"
+			export AERA_MAINTAINER="${AERA_MAINTAINER:-sheikhmehraann}"
+			export AERA_USE_TAR_BINARY=1
+			export AERA_USE_LZ4_BINARY=1
+			export AERA_USE_ZSTD_BINARY=1
+			export AERA_USE_SED_BINARY=1
+			export AERA_USE_XZ_UTILS=1
+			export AERA_USE_GREP_BINARY=1
+			export AERA_USE_BUSYBOX_BINARY=1
+			export AERA_USE_FSCK_EROFS_BINARY=1
+			;;
+		PBRP)
+			export ALLOW_MISSING_DEPENDENCIES=true
+			;;
+		SHRP)
+			export ALLOW_MISSING_DEPENDENCIES=true
+			;;
+	esac
 
-	echo "OK: X6871 recovery setup complete"
+	echo "OK: X6871 recovery setup complete ($rec)"
 }
 
 setup_X6871
