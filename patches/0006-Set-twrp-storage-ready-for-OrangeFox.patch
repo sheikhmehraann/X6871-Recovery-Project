@@ -1,28 +1,29 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: Rama Bondan Prakoso <ramanarubp@gmail.com>
-Date: Thu, 26 Nov 2026 05:30:00 +0000
-Subject: [PATCH] Set twrp.storage.ready after fstab processing (OrangeFox)
+From: X6871 Recovery Contributors <dev@localhost>
+Date: Sat, 28 Nov 2026 00:00:00 +0000
+Subject: [PATCH] Set twrp.storage.ready after vendor unmount cleanup (OrangeFox/AERA)
 
-OrangeFox does not set twrp.storage.ready, so init never starts mobicore,
-tee-service, gatekeeper and KeyMint on X6871. keystore2 then never registers
-and the recovery blocks forever during decryption at the logo.
+OrangeFox and AERA do not set twrp.storage.ready, and setting it in
+twrp.cpp before Setup_Fstab_Partitions() lets mobicore and Trustonic HALs
+start before the temporary /vendor mount and unmount pass, killing them
+during unmount cleanup and breaking metadata decryption.
 
-Decryption runs inside Setup_Fstab_Partitions(), so set the property right
-after Process_Fstab() succeeds instead of after Setup_Fstab_Partitions().
+Release /data and main partitions immediately after ven->UnMount() and
+sys->UnMount() inside Setup_Fstab_Partitions(), then set
+twrp.storage.ready=1 right before Decrypt_Data().
 ---
-diff --git a/twrp.cpp b/twrp.cpp
-index 498ea9e..c0a5717 100644
---- a/twrp.cpp
-+++ b/twrp.cpp
-@@ -541,6 +541,11 @@ int main(int argc, char **argv) {
- 		return -1;
- 	}
- 
-+	// Fstab processing and its temporary mount cleanup are done. Setting this
-+	// before Setup_Fstab_Partitions(), which blocks in decryption, lets init
-+	// start the Trustonic stack (see init.tee.rc and init.recovery.mt6895.rc).
-+	property_set("twrp.storage.ready", "1");
+diff --git a/partitionmanager.cpp b/partitionmanager.cpp
+--- a/partitionmanager.cpp
++++ b/partitionmanager.cpp
+@@ -587,6 +587,11 @@ void TWPartitionManager::Setup_Fstab_Partitions(bool Display_Error) {
+ 		if (sys)
+ 			sys->UnMount(Display_Error);
+ 	#endif
 +
- 	// Set the props for OrangeFox dynamic partitions
- 	//PartitionManager.Fox_Set_Dynamic_Partition_Props();
++		// Finish startup mount cleanup before starting Trustonic HALs and decrypting.
++		UnMount_By_Path("/data", false);
++		UnMount_Main_Partitions();
++		property_set("twrp.storage.ready", "1");
  
+ 		if (!datamedia && !settings_partition && Find_Partition_By_Path("/sdcard") == NULL && Find_Partition_By_Path("/internal_sd") == NULL && Find_Partition_By_Path("/internal_sdcard") == NULL && Find_Partition_By_Path("/emmc") == NULL) {
+ 			// Attempt to automatically identify /data/media emulated storage devices

@@ -1,21 +1,24 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: X6871 Recovery Contributors <dev@localhost>
-Date: Fri, 27 Nov 2026 00:00:00 +0000
-Subject: [PATCH] Set twrp.storage.ready after fstab processing (SHRP)
+Date: Sat, 28 Nov 2026 00:00:00 +0000
+Subject: [PATCH] Set twrp.storage.ready after vendor unmount cleanup (SHRP)
 
-SHRP does not set twrp.storage.ready, preventing init.tee.rc and
-init.recovery.mt6895.rc from starting mobicore, tee-service,
-gatekeeper, and KeyMint before decryption.
+Set twrp.storage.ready=1 inside Setup_Fstab_Partitions() immediately
+after ven->UnMount() and sys->UnMount() so Trustonic services start only
+after temporary /vendor mounts have been released.
 ---
-diff --git a/twrp.cpp b/twrp.cpp
---- a/twrp.cpp
-+++ b/twrp.cpp
-@@ -173,6 +173,8 @@
- 		LOGERR("Failing out of recovery due to problem with fstab.\n");
- 		return;
- 	}
+diff --git a/partitionmanager.cpp b/partitionmanager.cpp
+--- a/partitionmanager.cpp
++++ b/partitionmanager.cpp
+@@ -333,6 +333,11 @@ void TWPartitionManager::Setup_Fstab_Partitions(bool Display_Error) {
+ 		if (sys)
+ 			sys->UnMount(true);
+ 	#endif
 +
-+	property_set("twrp.storage.ready", "1");
- 	Express::updateSHRPBasePath();
- #ifdef SHRP_EXPRESS
- 	Express::init();
++		// Finish startup mount cleanup before starting Trustonic HALs and decrypting.
++		UnMount_By_Path("/data", false);
++		UnMount_Main_Partitions();
++		property_set("twrp.storage.ready", "1");
+ 
+ 		if (!datamedia && !settings_partition && Find_Partition_By_Path("/sdcard") == NULL && Find_Partition_By_Path("/internal_sd") == NULL && Find_Partition_By_Path("/internal_sdcard") == NULL && Find_Partition_By_Path("/emmc") == NULL) {
+ 			// Attempt to automatically identify /data/media emulated storage devices

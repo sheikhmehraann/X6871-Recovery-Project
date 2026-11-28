@@ -1,4 +1,4 @@
-<manifest version="9.0" type="device" target-level="202504">
+<manifest version="4.0" type="device" target-level="6">
     <hal format="aidl">
         <name>vendor.trustonic.tee</name>
         <fqname>ITee/default</fqname>
@@ -8,6 +8,7 @@
         <fqname>ITui/default</fqname>
     </hal>
     <sepolicy>
-        <version>202504</version>
+        <version>31.0</version>
     </sepolicy>
+    <kernel target-level="6"/>
 </manifest>

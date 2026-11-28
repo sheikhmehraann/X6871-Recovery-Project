@@ -9,7 +9,7 @@ on init
     setprop sys.usb.configfs 1
     setprop sys.usb.controller "11201000.usb0"
     setprop sys.usb.ffs.aio_compat 0
-    export LD_LIBRARY_PATH /system/lib64:/vendor/lib64:/vendor/lib64/hw
+    export LD_LIBRARY_PATH /system/lib64:/vendor/lib64:/vendor/lib64/egl:/vendor/lib64/hw
     setprop crypto.ready 1
     start vendor.boot-default
 
@@ -82,11 +82,9 @@ on property:twrp.storage.ready=1 && property:ro.vendor.trustonic.ready=true
     start vendor.gatekeeper-default
     start vendor.keymint-trustonic
 
-on property:servicemanager.ready=true
-    setprop sys.boot_completed 1
-
 # Preload AWINIC RichTap haptic_ram.bin immediately instead of waiting for the 8s deferred workqueue.
-on property:sys.boot_completed=1
+# Do not set sys.boot_completed=1 in recovery; keystore2 triggers key-blob GC once boot completes.
+on property:servicemanager.ready=true
     write /sys/class/leds/vibrator_single/ram_update 1
 
 on property:twrp.storage.ready=1

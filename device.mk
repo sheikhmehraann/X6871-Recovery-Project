@@ -109,3 +109,40 @@ TW_RECOVERY_ADDITIONAL_RELINK_LIBRARY_FILES += \
 
 TARGET_RECOVERY_DEVICE_MODULES += \
     android.hardware.keymaster@4.1
+
+# AERA Recovery MT6895 (CONNAC2 soc7_0) Wi-Fi stack
+ifneq ($(wildcard bootable/recovery/aera_config.mk),)
+X6871_WIFI_DIR := device/infinix/Infinix-X6871/prebuilt/wifi
+PRODUCT_COPY_FILES += \
+    $(X6871_WIFI_DIR)/bin/conninfra_loader:$(TARGET_COPY_OUT_RECOVERY)/root/vendor/bin/conninfra_loader \
+    $(X6871_WIFI_DIR)/bin/aera_wlan_mtk.sh:$(TARGET_COPY_OUT_RECOVERY)/root/system/bin/aera_wlan_mtk.sh \
+    $(X6871_WIFI_DIR)/etc/wpa_supplicant.conf:$(TARGET_COPY_OUT_RECOVERY)/root/vendor/etc/wifi/wpa_supplicant.conf \
+    $(X6871_WIFI_DIR)/init/init.recovery.wifi.rc:$(TARGET_COPY_OUT_RECOVERY)/root/system/etc/init/init.recovery.wifi.rc \
+    $(X6871_WIFI_DIR)/firmware/connfem.cfg:$(TARGET_COPY_OUT_RECOVERY)/root/vendor/firmware/connfem.cfg \
+    $(X6871_WIFI_DIR)/firmware/conninfra.cfg:$(TARGET_COPY_OUT_RECOVERY)/root/vendor/firmware/conninfra.cfg \
+    $(X6871_WIFI_DIR)/firmware/wifi.cfg:$(TARGET_COPY_OUT_RECOVERY)/root/vendor/firmware/wifi.cfg \
+    $(X6871_WIFI_DIR)/firmware/WIFI_RAM_CODE_soc7_0_1b_1.bin:$(TARGET_COPY_OUT_RECOVERY)/root/vendor/firmware/WIFI_RAM_CODE_soc7_0_1b_1.bin \
+    $(X6871_WIFI_DIR)/firmware/WIFI_RAM_CODE_soc7_0_1c_1.bin:$(TARGET_COPY_OUT_RECOVERY)/root/vendor/firmware/WIFI_RAM_CODE_soc7_0_1c_1.bin \
+    $(X6871_WIFI_DIR)/firmware/soc7_0_ram_mcu_1_1_hdr.bin:$(TARGET_COPY_OUT_RECOVERY)/root/vendor/firmware/soc7_0_ram_mcu_1_1_hdr.bin \
+    $(X6871_WIFI_DIR)/firmware/soc7_0_ram_mcu_1a_1_hdr.bin:$(TARGET_COPY_OUT_RECOVERY)/root/vendor/firmware/soc7_0_ram_mcu_1a_1_hdr.bin \
+    $(X6871_WIFI_DIR)/firmware/soc7_0_ram_mcu_1b_1_hdr.bin:$(TARGET_COPY_OUT_RECOVERY)/root/vendor/firmware/soc7_0_ram_mcu_1b_1_hdr.bin \
+    $(X6871_WIFI_DIR)/firmware/soc7_0_ram_wmmcu_1b_1_hdr.bin:$(TARGET_COPY_OUT_RECOVERY)/root/vendor/firmware/soc7_0_ram_wmmcu_1b_1_hdr.bin \
+    $(X6871_WIFI_DIR)/firmware/soc7_0_ram_wmmcu_1c_1_hdr.bin:$(TARGET_COPY_OUT_RECOVERY)/root/vendor/firmware/soc7_0_ram_wmmcu_1c_1_hdr.bin \
+    $(X6871_WIFI_DIR)/modules/mtk_low_battery_throttling.ko:$(TARGET_COPY_OUT_RECOVERY)/root/vendor/lib/modules/wifi/mtk_low_battery_throttling.ko \
+    $(X6871_WIFI_DIR)/modules/connadp.ko:$(TARGET_COPY_OUT_RECOVERY)/root/vendor/lib/modules/wifi/connadp.ko \
+    $(X6871_WIFI_DIR)/modules/ccci_util_lib.ko:$(TARGET_COPY_OUT_RECOVERY)/root/vendor/lib/modules/wifi/ccci_util_lib.ko \
+    $(X6871_WIFI_DIR)/modules/rps_perf.ko:$(TARGET_COPY_OUT_RECOVERY)/root/vendor/lib/modules/wifi/rps_perf.ko \
+    $(X6871_WIFI_DIR)/modules/ccmni.ko:$(TARGET_COPY_OUT_RECOVERY)/root/vendor/lib/modules/wifi/ccmni.ko \
+    $(X6871_WIFI_DIR)/modules/ccci_auxadc.ko:$(TARGET_COPY_OUT_RECOVERY)/root/vendor/lib/modules/wifi/ccci_auxadc.ko \
+    $(X6871_WIFI_DIR)/modules/mtk_dynamic_loading_throttling.ko:$(TARGET_COPY_OUT_RECOVERY)/root/vendor/lib/modules/wifi/mtk_dynamic_loading_throttling.ko \
+    $(X6871_WIFI_DIR)/modules/mtk_mdpm.ko:$(TARGET_COPY_OUT_RECOVERY)/root/vendor/lib/modules/wifi/mtk_mdpm.ko \
+    $(X6871_WIFI_DIR)/modules/mtk_pbm.ko:$(TARGET_COPY_OUT_RECOVERY)/root/vendor/lib/modules/wifi/mtk_pbm.ko \
+    $(X6871_WIFI_DIR)/modules/ccci_md_all.ko:$(TARGET_COPY_OUT_RECOVERY)/root/vendor/lib/modules/wifi/ccci_md_all.ko \
+    $(X6871_WIFI_DIR)/modules/conninfra.ko:$(TARGET_COPY_OUT_RECOVERY)/root/vendor/lib/modules/wifi/conninfra.ko \
+    $(X6871_WIFI_DIR)/modules/wmt_chrdev_wifi_connac2.ko:$(TARGET_COPY_OUT_RECOVERY)/root/vendor/lib/modules/wifi/wmt_chrdev_wifi_connac2.ko \
+    $(X6871_WIFI_DIR)/modules/rfkill.ko:$(TARGET_COPY_OUT_RECOVERY)/root/vendor/lib/modules/wifi/rfkill.ko \
+    $(X6871_WIFI_DIR)/modules/cfg80211.ko:$(TARGET_COPY_OUT_RECOVERY)/root/vendor/lib/modules/wifi/cfg80211.ko \
+    $(X6871_WIFI_DIR)/modules/mddp.ko:$(TARGET_COPY_OUT_RECOVERY)/root/vendor/lib/modules/wifi/mddp.ko \
+    $(X6871_WIFI_DIR)/modules/connfem.ko:$(TARGET_COPY_OUT_RECOVERY)/root/vendor/lib/modules/wifi/connfem.ko \
+    $(X6871_WIFI_DIR)/modules/wlan_drv_gen4m_6895.ko:$(TARGET_COPY_OUT_RECOVERY)/root/vendor/lib/modules/wifi/wlan_drv_gen4m_6895.ko
+endif

@@ -105,14 +105,14 @@ setup_X6871() {
 		return 1
 	fi
 
-	# Ensure twrp.storage.ready is set before decryption so init starts mobicore and Trustonic HALs
-	if [ -f "$root/bootable/recovery/twrp.cpp" ] && ! grep -q 'twrp.storage.ready' "$root/bootable/recovery/twrp.cpp"; then
+	# Ensure twrp.storage.ready is set after temporary /vendor unmount cleanup before decryption
+	if [ -f "$root/bootable/recovery/partitionmanager.cpp" ] && ! grep -q 'twrp.storage.ready' "$root/bootable/recovery/partitionmanager.cpp"; then
 		apply_X6871_first_matching_patch "$root/bootable/recovery" \
 			"$dev/patches/0006-Set-twrp-storage-ready-for-OrangeFox.patch" \
 			"$dev/patches/0012-Set-twrp-storage-ready-for-pbrp.patch" \
 			"$dev/patches/0013-Set-twrp-storage-ready-for-shrp.patch" \
 			"$dev/patches/0018-Set-twrp-storage-ready-for-twrp16.patch" || {
-			echo "ERROR: Could not patch twrp.storage.ready in $root/bootable/recovery/twrp.cpp." >&2
+			echo "ERROR: Could not patch twrp.storage.ready in $root/bootable/recovery/partitionmanager.cpp." >&2
 			return 1
 		}
 	fi
@@ -170,6 +170,7 @@ setup_X6871() {
 			export AERA_DISABLE_UPDATEZIP=1
 			export AERA_INSTALLER_VENDOR_BOOT_RAMDISK_INSTALL=0
 			export AERA_ENABLE_ROOT_MANAGER=1
+			export AERA_ENABLE_WLAN=1
 			export AERA_ROOT_MODULE_KERNELS="6.12"
 			export AERA_MAINTAINER="${AERA_MAINTAINER:-sheikhmehraann}"
 			export AERA_USE_BASH_SHELL=1
