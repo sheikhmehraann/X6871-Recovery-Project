@@ -105,14 +105,15 @@ setup_X6871() {
 		return 1
 	fi
 
-	# Ensure twrp.storage.ready is set after temporary /vendor unmount cleanup before decryption
-	if [ -f "$root/bootable/recovery/partitionmanager.cpp" ] && ! grep -q 'twrp.storage.ready' "$root/bootable/recovery/partitionmanager.cpp"; then
+	# Ensure twrp.storage.ready is set after temporary /vendor unmount cleanup and wait for Trustonic/keystore2 before decryption
+	if [ -f "$root/bootable/recovery/partitionmanager.cpp" ] && ! grep -q 'init.svc.vendor.keymint-trustonic' "$root/bootable/recovery/partitionmanager.cpp"; then
 		apply_X6871_first_matching_patch "$root/bootable/recovery" \
 			"$dev/patches/0006-Set-twrp-storage-ready-for-OrangeFox.patch" \
 			"$dev/patches/0012-Set-twrp-storage-ready-for-pbrp.patch" \
 			"$dev/patches/0013-Set-twrp-storage-ready-for-shrp.patch" \
-			"$dev/patches/0018-Set-twrp-storage-ready-for-twrp16.patch" || {
-			echo "ERROR: Could not patch twrp.storage.ready in $root/bootable/recovery/partitionmanager.cpp." >&2
+			"$dev/patches/0018-Set-twrp-storage-ready-for-twrp16.patch" \
+			"$dev/patches/0021-Wait-for-crypto-ready-after-storage-ready-yarp.patch" || {
+			echo "ERROR: Could not patch twrp.storage.ready / crypto wait in $root/bootable/recovery/partitionmanager.cpp." >&2
 			return 1
 		}
 	fi

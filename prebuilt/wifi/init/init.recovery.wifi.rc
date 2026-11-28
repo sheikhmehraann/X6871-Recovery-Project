@@ -1,11 +1,19 @@
 # MediaTek MT6895 (CONNAC2 soc7_0) Wi-Fi bring-up for AERA recovery.
 
 on property:post.decrypt.modules=true
+    mkdir /tmp/recovery 0777 root root
+    mkdir /tmp/recovery/sockets 0777 root root
+    mkdir /data/vendor/wifi 0770 root root
+    mkdir /data/vendor/wifi/wpa 0770 root root
+    mkdir /data/vendor/wifi/wpa/sockets 0770 root root
     start aera-wlan-init
 
 on property:sys.aera.wlan.up=1
     mkdir /tmp/recovery 0777 root root
     mkdir /tmp/recovery/sockets 0777 root root
+    mkdir /data/vendor/wifi 0770 root root
+    mkdir /data/vendor/wifi/wpa 0770 root root
+    mkdir /data/vendor/wifi/wpa/sockets 0770 root root
     start aera-wlan-init
 
 on property:wifi.driver.ready=true
@@ -34,3 +42,4 @@ service wpa_supplicant /system/bin/wpa_supplicant -Dnl80211 -iwlan0 -dd -O/tmp/r
     user root
     group root
     seclabel u:r:recovery:s0
+    stdio_to_kmsg

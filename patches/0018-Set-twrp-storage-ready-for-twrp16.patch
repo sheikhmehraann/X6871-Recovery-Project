@@ -1,21 +1,17 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: X6871 Recovery Contributors <dev@localhost>
 Date: Sat, 28 Nov 2026 00:00:00 +0000
-Subject: [PATCH] Set twrp.storage.ready after vendor unmount cleanup (TWRP 16 classic)
+Subject: [PATCH] Set twrp.storage.ready and wait for Trustonic/keystore2 (TWRP 16 classic)
 
-Classic TWRP 16 does not set twrp.storage.ready after the temporary
-/vendor mount/unmount pass in SetupFstabPartitions(). Setting it early in
-twrp.cpp lets mobicore and Trustonic HALs get captured by the temporary
-/vendor mount and disrupted during unmount cleanup.
-
-Release /data and main partitions right after ven->Unmount() and
-sys->Unmount() inside SetupFstabPartitions(), then set
-twrp.storage.ready=1 before DecryptData().
+Release temporary /vendor and main partition mounts right after
+ven->Unmount() and sys->Unmount() inside SetupFstabPartitions(), then set
+twrp.storage.ready=1 and wait (bounded to 10s) for mobicore,
+vendor.keymint-trustonic, and keystore2 before DecryptData().
 ---
 diff --git a/partitionmanager.cpp b/partitionmanager.cpp
 --- a/partitionmanager.cpp
 +++ b/partitionmanager.cpp
-@@ -512,6 +512,11 @@ void TWPartitionManager::SetupFstabPartitions(const bool display_error) {
+@@ -512,6 +512,20 @@ void TWPartitionManager::SetupFstabPartitions(const bool display_error) {
    if (ven) ven->Unmount(display_error);
    if (sys) sys->Unmount(display_error);
  #endif
@@ -24,6 +20,15 @@ diff --git a/partitionmanager.cpp b/partitionmanager.cpp
 +  UnmountByPath("/data", false);
 +  UnmountMainPartitions();
 +  android::base::SetProperty("twrp.storage.ready", "1");
++  for (int wait_i = 0; wait_i < 200; ++wait_i) {
++    if (android::base::GetProperty("crypto.ready", "") == "1" &&
++        android::base::GetProperty("init.svc.keystore2", "") == "running" &&
++        android::base::GetProperty("init.svc.vendor.keymint-trustonic", "") == "running") {
++      usleep(250000);
++      break;
++    }
++    usleep(50000);
++  }
  
    if (!datamedia && !settings_partition && !FindPartitionByPath("/sdcard") &&
        !FindPartitionByPath("/internal_sd") &&

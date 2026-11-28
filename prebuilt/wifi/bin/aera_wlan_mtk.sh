@@ -40,6 +40,14 @@ load_ko() {
     return 0
 }
 
+bring_iface_up() {
+    if [ -x /system/bin/ifconfig ]; then
+        /system/bin/ifconfig wlan0 up 2>> "$LOG" || true
+    elif [ -x /system/bin/ip ]; then
+        /system/bin/ip link set wlan0 up 2>> "$LOG" || true
+    fi
+}
+
 # Serialize concurrent post-decrypt and UI bring-up triggers.
 if ! mkdir "$LOCKDIR" 2>/dev/null; then
     i=0
@@ -50,6 +58,9 @@ if ! mkdir "$LOCKDIR" 2>/dev/null; then
         i=$((i + 1))
     done
     if [ -e /sys/class/net/wlan0 ]; then
+        bring_iface_up
+        setprop wlan.driver.status ok
+        setprop wifi.interface wlan0
         [ "$(prop wifi.driver.ready)" = "true" ] || setprop wifi.driver.ready true
         setprop sys.aera.wlan.up 0
         exit 0
@@ -65,20 +76,45 @@ if [ "$(prop ro.aera.fastbootd)" = "1" ] || \
     exit 0
 fi
 
+mkdir -p /tmp/recovery/sockets 2>/dev/null || true
+chmod 0777 /tmp/recovery /tmp/recovery/sockets 2>/dev/null || true
+
 if [ -e /sys/class/net/wlan0 ]; then
-    ip link set wlan0 up 2>> "$LOG" || true
+    bring_iface_up
+    setprop wlan.driver.status ok
+    setprop wifi.interface wlan0
     setprop wifi.driver.ready true
     exit 0
 fi
 
 log "starting MT6895 CONNAC2 Wi-Fi bring-up"
 
-# Ensure staged prerequisite modules not in modules.load.recovery are loaded.
-for mod in mtk_slbc.ko; do
+# Ensure all /lib/modules prerequisites required by MT6895 CONNSYS/WLAN are loaded
+# regardless of whether first_stage_init used modules.load or modules.load.recovery.
+for mod in \
+    mrdump.ko \
+    log_store.ko \
+    aee_aed.ko \
+    irq-dbg.ko \
+    ufs-mediatek-dbg.ko \
+    emi-mpu.ko \
+    emi.ko \
+    device-apc-common.ko \
+    pinctrl-mtk-v2.ko \
+    pinctrl-mtk-common-v2_debug.ko \
+    spmi-mtk-pmif.ko \
+    pmic_lbat_service.ko \
+    pmic_lvsys_notify.ko \
+    mtk-dvfsrc.ko \
+    mtk_disp_notify.ko \
+    mediatek_drm_v1.ko \
+    mtk_slbc.ko \
+    tnek.ko \
+    transsion_tranlog.ko; do
     load_ko /lib/modules "$mod" || log "warning: prerequisite $mod failed"
 done
 
-# Load MT6895 Wi-Fi dependency closure in topological order.
+# Stage 1: Load CONNSYS core and dependency modules (connfem before conninfra).
 for mod in \
     mtk_low_battery_throttling.ko \
     connadp.ko \
@@ -90,17 +126,12 @@ for mod in \
     mtk_mdpm.ko \
     mtk_pbm.ko \
     ccci_md_all.ko \
-    conninfra.ko \
-    wmt_chrdev_wifi_connac2.ko \
-    rfkill.ko \
-    cfg80211.ko \
-    mddp.ko \
     connfem.ko \
-    wlan_drv_gen4m_6895.ko; do
+    conninfra.ko; do
     load_ko /vendor/lib/modules/wifi "$mod" || exit 1
 done
 
-# Initialize CONNSYS via conninfra_loader.
+# Stage 2: Initialize CONNSYS via conninfra_loader before loading Wi-Fi sub-drivers.
 i=0
 while [ "$i" -lt 50 ] && [ ! -e /dev/conninfra_dev ]; do
     sleep 0.1
@@ -110,6 +141,7 @@ if [ ! -e /dev/conninfra_dev ]; then
     log "error: /dev/conninfra_dev not created"
     exit 1
 fi
+chmod 0666 /dev/conninfra_dev 2>/dev/null || true
 
 if [ "$(prop vendor.connsys.driver.ready)" != "yes" ]; then
     /vendor/bin/conninfra_loader >> "$LOG" 2>&1 || log "conninfra_loader exited $?"
@@ -121,7 +153,17 @@ if [ "$(prop vendor.connsys.driver.ready)" != "yes" ]; then
 fi
 log "vendor.connsys.driver.ready=$(prop vendor.connsys.driver.ready)"
 
-# Power on Wi-Fi subsystem via /dev/wmtWifi to load soc7_0 firmware and register wlan0.
+# Stage 3: Load wireless stack, Wi-Fi chrdev, and gen4m driver.
+for mod in \
+    rfkill.ko \
+    cfg80211.ko \
+    mddp.ko \
+    wmt_chrdev_wifi_connac2.ko \
+    wlan_drv_gen4m_6895.ko; do
+    load_ko /vendor/lib/modules/wifi "$mod" || exit 1
+done
+
+# Stage 4: Power on Wi-Fi subsystem via /dev/wmtWifi to load soc7_0 firmware and register wlan0.
 i=0
 while [ "$i" -lt 50 ] && [ ! -e /dev/wmtWifi ]; do
     sleep 0.1
@@ -131,11 +173,23 @@ if [ ! -e /dev/wmtWifi ]; then
     log "error: /dev/wmtWifi not created"
     exit 1
 fi
+chmod 0666 /dev/wmtWifi 2>/dev/null || true
 
-echo 1 > /dev/wmtWifi 2>> "$LOG" || {
-    log "error: write 1 > /dev/wmtWifi failed"
+wmt_ok=0
+try=0
+while [ "$try" -lt 10 ]; do
+    if printf '1' > /dev/wmtWifi 2>> "$LOG"; then
+        wmt_ok=1
+        break
+    fi
+    log "retry $try: write 1 > /dev/wmtWifi failed, waiting"
+    sleep 0.5
+    try=$((try + 1))
+done
+if [ "$wmt_ok" -ne 1 ]; then
+    log "error: write 1 > /dev/wmtWifi failed after retries"
     exit 1
-}
+fi
 
 i=0
 while [ "$i" -lt 150 ] && [ ! -e /sys/class/net/wlan0 ]; do
@@ -147,7 +201,9 @@ if [ ! -e /sys/class/net/wlan0 ]; then
     exit 1
 fi
 
-ip link set wlan0 up 2>> "$LOG" || true
+bring_iface_up
+setprop wlan.driver.status ok
+setprop wifi.interface wlan0
 setprop wifi.driver.ready true
 log "wlan0 ready"
 exit 0

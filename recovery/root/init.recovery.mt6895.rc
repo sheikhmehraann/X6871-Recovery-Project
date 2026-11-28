@@ -2,24 +2,73 @@ import /init.tee.rc
 
 # Move AOSP health device VINTF fragment from /system to /vendor before servicemanager starts.
 on early-init
+    write /sys/fs/selinux/enforce 0
+    wait /dev/block/platform/soc/112b0000.ufshci
+    symlink /dev/block/platform/soc/112b0000.ufshci /dev/block/bootdevice
+    symlink /dev/block/platform/soc/112b0000.ufshci/by-name /dev/block/bootdevice/by-name
+    symlink /dev/block/platform/soc/112b0000.ufshci/by-name /dev/block/by-name
     copy /system/etc/vintf/manifest/android.hardware.health-service.example.xml /vendor/etc/vintf/manifest/android.hardware.health-service.example.xml
     rm /system/etc/vintf/manifest/android.hardware.health-service.example.xml
 
 on init
+    write /sys/fs/selinux/enforce 0
     setprop sys.usb.configfs 1
     setprop sys.usb.controller "11201000.usb0"
     setprop sys.usb.ffs.aio_compat 0
     export LD_LIBRARY_PATH /system/lib64:/vendor/lib64:/vendor/lib64/egl:/vendor/lib64/hw
-    setprop crypto.ready 1
+    setprop ro.crypto.set_dun true
+
+    wait /dev/block/platform/soc/112b0000.ufshci
+    symlink /dev/block/platform/soc/112b0000.ufshci /dev/block/bootdevice
+    symlink /dev/block/platform/soc/112b0000.ufshci/by-name /dev/block/bootdevice/by-name
+    symlink /dev/block/platform/soc/112b0000.ufshci/by-name /dev/block/by-name
+
+    # Mount /metadata for vold metadata encryption key storage
+    wait /dev/block/by-name/metadata
+    mkdir /metadata 0755 root root
+    mount ext4 /dev/block/by-name/metadata /metadata noatime nosuid nodev discard
+
+    # Mount /mnt/vendor/persist for Trustonic TEE registry and keybox
+    wait /dev/block/by-name/persist
+    mkdir /mnt/vendor/persist 0771 system system
+    mount ext4 /dev/block/by-name/persist /mnt/vendor/persist noatime nosuid nodev
+    chown system system /mnt/vendor/persist
+    chmod 0771 /mnt/vendor/persist
+    mkdir /mnt/vendor/persist/mcRegistry 0771 system system
+    chown system system /mnt/vendor/persist/mcRegistry
+    chmod 0771 /mnt/vendor/persist/mcRegistry
+    mkdir /mnt/vendor/persist/mcRegistry/tee_logs 0771 system system
+    mkdir /mnt/vendor/persist/keybox 0771 system system
+
+    # Keystore2 working directory and session keyring (used on Android 12/14 init)
+    mkdir /tmp/misc 0777 root root
+    mkdir /tmp/misc/keystore 0777 root root
+    install_keyring
+
+    chmod 0666 /dev/mobicore
+    chmod 0666 /dev/mobicore-user
+    chmod 0666 /dev/teeperf
+
     start vendor.boot-default
 
 on fs
     wait /dev/block/platform/soc/112b0000.ufshci
     symlink /dev/block/platform/soc/112b0000.ufshci /dev/block/bootdevice
+    symlink /dev/block/platform/soc/112b0000.ufshci/by-name /dev/block/bootdevice/by-name
+    symlink /dev/block/platform/soc/112b0000.ufshci/by-name /dev/block/by-name
+    chmod 0666 /dev/mobicore
+    chmod 0666 /dev/mobicore-user
+    chmod 0666 /dev/teeperf
 
 on boot
+    write /sys/fs/selinux/enforce 0
     setprop sys.usb.config adb
     start mtk.plpath.utils.link
+    mkdir /tmp/misc 0777 root root
+    mkdir /tmp/misc/keystore 0777 root root
+    chmod 0666 /dev/mobicore
+    chmod 0666 /dev/mobicore-user
+    chmod 0666 /dev/teeperf
 
 on property:persist.vendor.mtk.pl_lnk=1
     symlink /dev/block/mapper/pl_a /dev/block/by-name/preloader_raw_a
@@ -65,22 +114,41 @@ service tee-service /vendor/bin/hw/vendor.trustonic.tee-service
 
 service vendor.gatekeeper-default /vendor/bin/hw/android.hardware.gatekeeper-service.trustonic
     class early_hal
-    user system
-    disabled
-    seclabel u:r:recovery:s0
-
-service vendor.keymint-trustonic /vendor/bin/hw/android.hardware.security.keymint@3.0-service.trustonic --rkp_version=v1
-    class early_hal
+    interface aidl android.hardware.gatekeeper.IGatekeeper/default
     user system
     group system
     disabled
     seclabel u:r:recovery:s0
 
-# Start Trustonic consumers only after fstab mount cleanup and mobicore ready.
+service vendor.keymint-trustonic /vendor/bin/hw/android.hardware.security.keymint@3.0-service.trustonic --rkp_version=v1
+    class early_hal
+    interface aidl android.hardware.security.keymint.IKeyMintDevice/default
+    interface aidl android.hardware.security.sharedsecret.ISharedSecret/default
+    interface aidl android.hardware.security.secureclock.ISecureClock/default
+    user system
+    group system
+    disabled
+    seclabel u:r:recovery:s0
+
+service keystore2 /system/bin/keystore2 /tmp/misc/keystore
+    class early_hal
+    interface aidl android.system.keystore2.IKeystoreService/default
+    user root
+    group root keystore readproc log
+    writepid /dev/cpuset/foreground/tasks
+    disabled
+    seclabel u:r:recovery:s0
+    override
+
+# Start Trustonic consumers and keystore2 only after fstab mount cleanup and mobicore ready.
 on property:twrp.storage.ready=1 && property:ro.vendor.trustonic.ready=true
+    mkdir /tmp/misc 0777 root root
+    mkdir /tmp/misc/keystore 0777 root root
     start tee-service
     start vendor.gatekeeper-default
     start vendor.keymint-trustonic
+    start keystore2
+    setprop crypto.ready 1
 
 # Preload AWINIC RichTap haptic_ram.bin immediately instead of waiting for the 8s deferred workqueue.
 # Do not set sys.boot_completed=1 in recovery; keystore2 triggers key-blob GC once boot completes.

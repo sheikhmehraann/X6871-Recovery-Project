@@ -1,0 +1,10 @@
+cc_library_shared {
+    name: "libx6871_trustonic_shim",
+    srcs: ["trustonic_shim.c"],
+    recovery: true,
+    compile_multilib: "64",
+    cflags: [
+        "-Wall",
+        "-Werror",
+    ],
+}

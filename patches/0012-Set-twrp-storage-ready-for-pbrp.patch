@@ -1,16 +1,16 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: X6871 Recovery Contributors <dev@localhost>
 Date: Sat, 28 Nov 2026 00:00:00 +0000
-Subject: [PATCH] Set twrp.storage.ready after vendor unmount cleanup (PBRP)
+Subject: [PATCH] Set twrp.storage.ready and wait for Trustonic/keystore2 (PBRP)
 
 Set twrp.storage.ready=1 inside Setup_Fstab_Partitions() immediately
-after ven->UnMount() and sys->UnMount() so Trustonic services start only
-after temporary /vendor mounts have been released.
+after ven->UnMount() and sys->UnMount(), then wait (bounded to 10s) for
+mobicore, vendor.keymint-trustonic, and keystore2 before Decrypt_Data().
 ---
 diff --git a/partitionmanager.cpp b/partitionmanager.cpp
 --- a/partitionmanager.cpp
 +++ b/partitionmanager.cpp
-@@ -497,6 +497,11 @@ void TWPartitionManager::Setup_Fstab_Partitions(bool Display_Error) {
+@@ -497,6 +497,20 @@ void TWPartitionManager::Setup_Fstab_Partitions(bool Display_Error) {
  	if (ven) ven->UnMount(Display_Error);
  	if (sys) sys->UnMount(Display_Error);
  #endif
@@ -19,6 +19,15 @@ diff --git a/partitionmanager.cpp b/partitionmanager.cpp
 +	UnMount_By_Path("/data", false);
 +	UnMount_Main_Partitions();
 +	property_set("twrp.storage.ready", "1");
++	for (int wait_i = 0; wait_i < 200; ++wait_i) {
++		if (android::base::GetProperty("crypto.ready", "") == "1" &&
++			android::base::GetProperty("init.svc.keystore2", "") == "running" &&
++			android::base::GetProperty("init.svc.vendor.keymint-trustonic", "") == "running") {
++			usleep(250000);
++			break;
++		}
++		usleep(50000);
++	}
  
  	if (!datamedia && !settings_partition && Find_Partition_By_Path("/sdcard") == NULL &&
  			Find_Partition_By_Path("/internal_sd") == NULL &&

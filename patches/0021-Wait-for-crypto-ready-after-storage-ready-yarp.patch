@@ -1,0 +1,29 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: X6871 Recovery Contributors <dev@localhost>
+Date: Sat, 28 Nov 2026 00:00:00 +0000
+Subject: [PATCH] Wait for Trustonic/keystore2 readiness after twrp.storage.ready (YARP / TWRP 16 HEAD)
+
+Upstream TWRP 16 HEAD sets twrp.storage.ready=1 right after ven->Unmount()
+and immediately proceeds to DecryptData() before mobicore finishes loading
+TEE drivers and starting vendor.keymint-trustonic + keystore2. Wait up to
+10 seconds for crypto.ready=1 and both services running before DecryptData().
+---
+diff --git a/partitionmanager.cpp b/partitionmanager.cpp
+--- a/partitionmanager.cpp
++++ b/partitionmanager.cpp
+@@ -524,6 +524,15 @@ bool TWPartitionManager::SetupFstabPartitions(const bool display_error) {
+   if (!UnmountByPath("/data", false) && FindPartitionByPath("/data")) return false;
+   UnmountMainPartitions();
+   if (!android::base::SetProperty("twrp.storage.ready", "1")) return false;
++  for (int wait_i = 0; wait_i < 200; ++wait_i) {
++    if (android::base::GetProperty("crypto.ready", "") == "1" &&
++        android::base::GetProperty("init.svc.keystore2", "") == "running" &&
++        android::base::GetProperty("init.svc.vendor.keymint-trustonic", "") == "running") {
++      usleep(250000);
++      break;
++    }
++    usleep(50000);
++  }
+ 
+   for (TWPartition* partition : partitions_) {
+     partition->PartitionPostProcessing(display_error);

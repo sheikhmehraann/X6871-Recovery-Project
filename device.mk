@@ -110,6 +110,18 @@ TW_RECOVERY_ADDITIONAL_RELINK_LIBRARY_FILES += \
 TARGET_RECOVERY_DEVICE_MODULES += \
     android.hardware.keymaster@4.1
 
+# Android 12.1 (SHRP) and Android 14 (PBRP) compatibility shim for stock Android 16 Trustonic HALs
+ifneq ($(wildcard vendor/pb/config/common.mk)$(wildcard vendor/shrp/shrp_final.sh),)
+PRODUCT_PACKAGES += \
+    libx6871_trustonic_shim
+
+TARGET_RECOVERY_DEVICE_MODULES += \
+    libx6871_trustonic_shim
+
+PRODUCT_COPY_FILES += \
+    device/infinix/Infinix-X6871/shim/init.trustonic_shim.rc:$(TARGET_COPY_OUT_RECOVERY)/root/system/etc/init/init.trustonic_shim.rc
+endif
+
 # AERA Recovery MT6895 (CONNAC2 soc7_0) Wi-Fi stack
 ifneq ($(wildcard bootable/recovery/aera_config.mk),)
 X6871_WIFI_DIR := device/infinix/Infinix-X6871/prebuilt/wifi

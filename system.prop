@@ -16,13 +16,16 @@ ro.recovery.usb.fastboot.pid=4EE0
 
 # Crypto
 ro.crypto.volume.filenames_mode=aes-256-cts
+ro.crypto.set_dun=true
 
 # Gatekeeper & KeyMint
 ro.hardware.gatekeeper=trustonic
 ro.hardware.kmsetkey=trustonic
+ro.vendor.keymaster_version=5.0
 
 # TEE
+ro.vendor.mtk_svp_on_mtee_support=1
 ro.vendor.mtk_tee_gp_support=1
 ro.vendor.mtk_trustonic_tee_support=1
 
-keymaster_ver=4.1
+keymaster_ver=5.0
